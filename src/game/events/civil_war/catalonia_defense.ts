@@ -38,17 +38,10 @@ export const cataloniaDefense: GameEvent = {
       // participation and the militia command instead of a free flag flip.
       text: 'The Anarchists Seize Power!',
       textZh: '无政府主义者夺取政权！',
-      effect: (state) => {
-        const control = applyControlInfluence(state, 10, { land: 0.2, industry: 0.8 });
-        return {
-          cataloniaControl: 'cnt_fai',
-          ...(control.controlShares ? { controlShares: control.controlShares } : {}),
-          stats: {
-            ...state.stats,
-            ...(control.stats ?? {}),
-          },
-        };
-      }
+      effect: (state) => ({
+        cataloniaControl: 'cnt_fai',
+        ...applyControlInfluence(state, 10, { land: 0.2, industry: 0.8 }),
+      })
     },
     {
       // Legacy alliance stub: it records the political outcome but not the

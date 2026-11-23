@@ -236,12 +236,11 @@ export const applyOwnershipDrift = (state: GameState): GameState => {
  * `points` 的**总和等于旧的 `workerControl` 增量**，因此"同一串选项序列下新旧数值
  * 逐月一致"这条验收标准可以成立。
  *
- * 返回的补丁同时包含两件东西，让调用点保持既有形状：
- *   - `controlShares`：真正变动的所有权饼；
- *   - `stats.workerControl`：**派生值**（`postReducer` 还会再算一次，这里是让
- *     "只取 `patch.stats.workerControl`"的调用点与预览继续工作）。
+ * 返回的补丁**只包含 `controlShares`**：所有权饼是唯一真相。旧口径的
+ * `stats.workerControl` 仍由 `postReducer` 从饼派生，但不再由本函数写入，
+ * 避免局部 stats 覆盖整个 stats 对象（Peiró 白屏的根因）。
  *
- * @param points 旧口径的 `workerControl` 增量；正数默认落在两个部门的劳动者桶上。
+ * @param points 旧口径的影响力点数；正数默认落在两个部门的劳动者桶上。
  * @param spread 可选的重心覆盖（两个部门之间怎么分），默认土地 40% / 工业 60%——
  *               与旧设计"工业动作更常出现"的经验分布一致。两者之和应为 1。
  */
@@ -249,7 +248,7 @@ export const applyControlInfluence = (
   state: GameState,
   points: number,
   spread: { land: number; industry: number } = { land: 0.4, industry: 0.6 },
-): Partial<GameState> => {
+): Partial<Pick<GameState, 'controlShares'>> => {
   const shares = getControlShares(state);
   if (!points) return {};
 
@@ -272,10 +271,7 @@ export const applyControlInfluence = (
       });
       next = patch.controlShares as EconomyOwnershipShares;
     }
-    return {
-      controlShares: next,
-      stats: { workerControl: getDerivedWorkerControl(next) },
-    } as unknown as Partial<GameState>;
+    return { controlShares: next };
   }
 
   const landCapacity = Math.max(0, 100 - getPrivateShare(state, 'land'));
@@ -310,15 +306,10 @@ export const applyControlInfluence = (
     next = patch.controlShares as EconomyOwnershipShares;
   }
 
-  return {
-    controlShares: next,
-    // `stats` 刻意只给 workerControl 一项：所有权饼是新的真相来源，这个字段只是为了
-    // 让"只取 patch.stats.workerControl"的调用点与预览继续工作（类型上允许部分 stats）。
-    stats: { workerControl: getDerivedWorkerControl(next) },
-  } as unknown as Partial<GameState>;
+  return { controlShares: next };
 };
 
-/** 只想要派生值时用它（与 `applyControlInfluence` 的 `stats` 字段同源）。 */
+/** 只想要派生值时用它；`postReducer` / 读模型都从这里取工人控制程度。 */
 export const getDerivedWorkerControl = (shares: EconomyOwnershipShares): number => {
   const land = sumKeys(shares.land as unknown as Record<string, number>, LAND_WORKER_KEYS);
   const industry = sumKeys(shares.industry as unknown as Record<string, number>, INDUSTRY_WORKER_KEYS);

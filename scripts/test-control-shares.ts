@@ -249,11 +249,9 @@ const replaySequence: Array<{ label: string; points: number; spread: { land: num
     state = { ...state, ...patch } as GameState;
     promised += step.points;
 
-    // ① 派生值与饼一致（这是 `workerControl` 与所有权之间唯一的契约）。
-    assert(
-      Math.abs(getWorkerControlEquivalent(state) - (patch.stats as { workerControl: number }).workerControl) < 1e-9,
-      `${scenario}/${step.label}: the patch's derived value must match the pie`,
-    );
+    // ① 补丁只写所有权饼，不再携带 partial stats（Peiró 白屏的根因）。
+    assert.equal('stats' in patch, false, `${scenario}/${step.label}: influence patches must not carry stats`);
+    assert.ok(patch.controlShares, `${scenario}/${step.label}: influence patch must carry a control-share pie`);
     // ② 守恒。
     assert(isValidOwnershipPie(state.controlShares!.land), `${scenario}/${step.label}: land pie must stay valid`);
     assert(isValidOwnershipPie(state.controlShares!.industry), `${scenario}/${step.label}: industry pie must stay valid`);

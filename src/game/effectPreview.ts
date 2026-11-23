@@ -12,6 +12,7 @@ import { collectClassSupportAdjustments, collectFactionInfluenceAdjustments, get
 import type { ClassPoliticalForce, ClassSupportAdjustment, FactionInfluenceAdjustment } from './utils';
 import { UNION_SHARE_LABELS } from './unions';
 import { MILITARIZATION_GROUP_INFO } from './rules/militarization';
+import { getWorkerControlEquivalent } from './rules/controlShares';
 import type { ArmyIdentity } from '../map/types_map';
 
 type Labels = { label: string; labelZh: string };
@@ -645,6 +646,24 @@ const addUnionShareDiffs = (
 };
 
 /**
+ * 工人控制程度是所有权饼的派生汇总。预览仍显示这一行，
+ * 但数值由前后两张饼计算，不再作为 `stats.workerControl` 补丁写入。
+ */
+const addWorkerControlSummary = (
+  lines: EffectPreviewLine[],
+  state: GameState,
+  after?: Partial<GameState['controlShares']>,
+) => {
+  if (!after) return;
+  const before = getWorkerControlEquivalent(state);
+  const afterValue = getWorkerControlEquivalent({
+    ...state,
+    controlShares: { ...state.controlShares, ...after },
+  });
+  addNumericDelta(lines, STAT_LABELS.workerControl, before, afterValue);
+};
+
+/**
  * 所有权饼的差值预览（docs/工人控制度改造方案.md §2.3）。
  *
  * 补丁里的形式是 `controlShares: { land: {...}, industry: {...} }`，两组各六项。
@@ -808,6 +827,7 @@ const buildFallbackPreview = (
   addTopLevelDiffs(lines, state, partial);
   addStatsDiffs(lines, state.stats, partial.stats);
   addUnionShareDiffs(lines, state.unionShare, partial.unionShare);
+  addWorkerControlSummary(lines, state, partial.controlShares);
   addOwnershipDiffs(lines, state.controlShares, partial.controlShares);
   addDomesticPolicyDiffs(lines, state.domesticPolicy, partial.domesticPolicy);
   addFactionsDiffs(lines, state.factions, partial.factions, factionInfluenceAdjustments);
