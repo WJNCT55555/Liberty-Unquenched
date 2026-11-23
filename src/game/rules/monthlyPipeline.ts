@@ -3,7 +3,7 @@ import { calculateMonthlyEconomy, ECONOMIC_RULES, type EconomyBreakdown } from '
 import { readAnnualEconomicImpulse } from './annualEconomicImpulse';
 import { calculateMonthlyPolicyEffects, type MonthlyPolicyEffects } from './policy';
 import { calculateEconomicPoliticalFeedback } from './economicFeedback';
-import { applyControlObreroDrift } from './controlObrero';
+import { applyOwnershipDrift } from './controlShares';
 import { INITIAL_PROVINCES } from '../../map/map_constants';
 import { MapFaction, type ResourceSet } from '../../map/types_map';
 import { checkCoalitionDissolve, updateCoalitions, updatePartySupport, shouldQueueEvent } from '../utils';
@@ -278,8 +278,8 @@ export const calculateMonthlyPipeline = (state: GameState): MonthlyPipelineResul
     classes: calculateEconomicPoliticalFeedback(afterPolicy),
   };
   const afterOrganizations = applyMonthlyOrganizationEffects(afterEconomicFeedback);
-  // 工人控制程度不是只增不减的进度条：无制度支撑则衰减，1936.7 前封顶 40。
-  const afterControlDrift = applyControlObreroDrift(afterOrganizations);
+  // 所有权月度漂移：每张饼的社会化总量超过结构性上限时逐月回落 1 点。
+  const afterControlDrift = applyOwnershipDrift(afterOrganizations);
   return {
     economy,
     policy,

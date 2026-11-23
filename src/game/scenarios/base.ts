@@ -274,7 +274,6 @@ export const PRE_START_STATE: GameState = {
   africaArmyStatus: 'neutral',
   cataloniaControl: 'republic',
   moscowGoldTransferred: false,
-  pceInPower: false,
   pceAcceptsComintern: false,
   ps_founded: false,
   fe_founded: false,

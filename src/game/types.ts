@@ -1048,7 +1048,6 @@ export interface GameState extends MapRuntimeState {
   cataloniaControl: 'republic' | 'cnt_fai' | 'committee';
 
   moscowGoldTransferred: boolean;
-  pceInPower: boolean;
   pceAcceptsComintern: boolean;
   
   ps_founded: boolean;

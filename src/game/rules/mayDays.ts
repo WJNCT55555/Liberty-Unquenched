@@ -23,8 +23,6 @@ export const MAY_DAYS_ID = 'may_days';
  */
 export const MAY_DAYS_UNION_SHARE_GATE = 30;
 export const MAY_DAYS_UNION_OWNERSHIP_GATE = 25;
-/** @deprecated 合并门槛的旧名字；改用上面两个常量，见 `getMayDaysCommitteeControl`。 */
-export const MAY_DAYS_COMMITTEE_CONTROL_GATE = MAY_DAYS_UNION_SHARE_GATE + MAY_DAYS_UNION_OWNERSHIP_GATE;
 
 /** 五月事件的两项读数与它们的和，供门槛判定、预览与测试共用。 */
 export const getMayDaysCommitteeControl = (state: GameState): {

@@ -10,8 +10,7 @@ import {
   getRightShare,
   normalizeUnionShare,
 } from '../src/game/unions';
-import { applyControlObreroDrift } from '../src/game/rules/controlObrero';
-import { getSocializedShare, getControlCeilings } from '../src/game/rules/controlShares';
+import { getSocializedShare, getControlCeilings, applyOwnershipDrift } from '../src/game/rules/controlShares';
 import { getDefaultOrganizationState } from '../src/game/organizations';
 import type { GameState } from '../src/game/types';
 
@@ -112,7 +111,7 @@ const underCeiling: GameState = {
   },
 };
 assert(
-  applyControlObreroDrift(underCeiling) === underCeiling,
+  applyOwnershipDrift(underCeiling) === underCeiling,
   'a pie below its ceiling must not drift on its own',
 );
 
@@ -123,7 +122,7 @@ const overCeiling: GameState = {
     industry: { foreign: 5, bigCapital: 5, smallBusiness: 5, cooperative: 40, union: 40, state: 5 },
   },
 };
-const driftedOnce = applyControlObreroDrift(overCeiling);
+const driftedOnce = applyOwnershipDrift(overCeiling);
 assert(
   getSocializedShare(driftedOnce, 'land') === getSocializedShare(overCeiling, 'land') - 1,
   'a pie above its ceiling should come down by one point per month',
@@ -132,7 +131,7 @@ assert(
   getSocializedShare(driftedOnce, 'industry') === getSocializedShare(overCeiling, 'industry') - 1,
   'each sector settles against its own ceiling',
 );
-const driftedTwice = applyControlObreroDrift(driftedOnce);
+const driftedTwice = applyOwnershipDrift(driftedOnce);
 assert(
   getSocializedShare(driftedTwice, 'land') === getSocializedShare(driftedOnce, 'land') - 1,
   'the drift must keep biting until the ceiling is reached',
@@ -156,7 +155,7 @@ assert(
   'the same pie must sit below the wartime ceiling',
 );
 assert(
-  applyControlObreroDrift(wartimeOverCeiling) === wartimeOverCeiling,
+  applyOwnershipDrift(wartimeOverCeiling) === wartimeOverCeiling,
   'the wartime ceiling must stop the pre-war drift',
 );
 

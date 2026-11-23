@@ -137,7 +137,6 @@ const BOOLEAN_FIELDS: Record<string, Labels> = {
   usa_total_embargo: { label: 'US total embargo', labelZh: '美国全面禁运' },
   latin_american_diaspora_mobilized: { label: 'Latin American diaspora mobilized', labelZh: '拉美侨民已动员' },
   moscowGoldTransferred: { label: 'Moscow gold transferred', labelZh: '莫斯科黄金已转移' },
-  pceInPower: { label: 'PCE in power', labelZh: 'PCE掌权' },
   pceAcceptsComintern: { label: 'PCE accepts Comintern', labelZh: 'PCE接受共产国际' }
 };
 

@@ -95,7 +95,6 @@ test('Every gold response settles exactly once without requiring CNT budget or c
     assert.equal(next.armaments, state.armaments + 4);
     assert.equal(next.tankResearchProgress, 100);
     assert.equal(next.moscowGoldTransferred, true);
-    assert.equal(next.pceInPower, false);
     assert.equal(next.pceAcceptsComintern, state.pceAcceptsComintern);
     assert.deepEqual(next.cortes, state.cortes);
     assert.deepEqual(next.ministers, state.ministers);

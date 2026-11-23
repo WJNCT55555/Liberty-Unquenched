@@ -44,7 +44,6 @@ const restored = deserializeGameState(serializeGameState(opened), runtime);
 assert.equal(typeof restored.currentEvent!.options[0].effect, 'function');
 const resolved = gameReducer(restored, { type: 'RESOLVE_EVENT', payload: restored.currentEvent!.options[0].effect });
 assert.equal(resolved.pceAcceptsComintern, true);
-assert.equal(resolved.pceInPower, false);
 assert.deepEqual(resolved.cortes, opened.cortes);
 assert(resolved.eventHistory.resolved.includes(congress.id));
 assert.equal(shouldQueueEvent(congress, resolved, { mode: 'nonHistorical' }), false);
@@ -52,7 +51,7 @@ assert.equal(deserializeGameState(serializeGameState(resolved), runtime).pceAcce
 
 // Constructed states test predicate boundaries and priority, not route reachability.
 const victory: GameState = { ...createScenarioState('1936', 'normal', 'zh'), year: 1940, month: 5,
-  civilWarStatus: 'won', cntStance: 'govern', moscowGoldTransferred: true, pceInPower: true,
+  civilWarStatus: 'won', cntStance: 'govern', moscowGoldTransferred: true,
   stats: { ...resolved.stats, revolutionaryFervor: 60 } };
 
 const allPceMinisters = Object.fromEntries(
@@ -68,11 +67,10 @@ const pceOnlyBase: GameState = {
   ministers: allPceMinisters,
   pceAcceptsComintern: true,
   moscowGoldTransferred: true,
-  pceInPower: false,
 };
 const atPceOnly = (patch: Partial<GameState> = {}) => checkEndings({ ...pceOnlyBase, ...patch });
 
-// The old support threshold and pceInPower flag are gone: only the regime,
+// The old support threshold and the retired pceInPower flag are gone: only the regime,
 // PCE-only cabinet, Comintern line and Moscow gold matter.
 assert.equal(atPceOnly().ending, ENDINGS.RUSSIAN_SPAIN);
 assert.equal(atPceOnly({ ministers: { ...allPceMinisters, interior: 'PSOE' } }).ending, 'GENERIC_WIN');
@@ -80,7 +78,6 @@ assert.equal(atPceOnly({ postwarSettlement: { ...pceOnlyBase.postwarSettlement!,
 assert.equal(atPceOnly({ postwarSettlement: { ...pceOnlyBase.postwarSettlement!, regime: 'federal_republic' } }).ending, 'GENERIC_WIN');
 assert.equal(atPceOnly({ moscowGoldTransferred: false }).ending, 'GENERIC_WIN');
 assert.equal(atPceOnly({ pceAcceptsComintern: false }).ending, 'GENERIC_WIN');
-assert.equal(atPceOnly({ pceInPower: true }).ending, ENDINGS.RUSSIAN_SPAIN);
 
 const atSupport = (support: number, patch: Partial<GameState> = {}) => checkEndings({
   ...victory, partySupport: { ...victory.partySupport, PCE: support }, ...patch,

@@ -17,7 +17,6 @@ import {
   isValidOwnershipPie,
   transferControlShare,
 } from '../src/game/rules/controlShares';
-import { applyControlObreroDrift } from '../src/game/rules/controlObrero';
 import {
   canBackMayDaysCommittees,
   getMayDaysCommitteeControl,
@@ -184,14 +183,6 @@ assert(isValidOwnershipPie(drifted.controlShares!.land), 'Drift must keep the pi
 // 低于上限时不动。
 const underCeiling = createScenarioState('1931', 'normal', 'en');
 assert.equal(applyOwnershipDrift(underCeiling), underCeiling, 'A pie under its ceiling must not drift');
-
-// `applyControlObreroDrift` 仍是同一个入口（管线不需要改）。
-const driftedViaAlias = applyControlObreroDrift(overCeiling);
-assert.equal(
-  getSocializedShare(driftedViaAlias, 'land'),
-  getSocializedShare(drifted, 'land'),
-  'applyControlObreroDrift must remain the pipeline entry point for ownership drift',
-);
 
 // ---- 4. 派生值：workerControl 只统计劳动者份额（不含国有） ------------------
 
