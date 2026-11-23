@@ -72,7 +72,7 @@ const seed = (route: WartimeGovernmentRoute = 'cabinet', difficulty: GameState['
   state.regionalStatuses = { ...state.regionalStatuses, catalonia: 'autonomy' };
   state.cataloniaControl = 'committee';
   state.stats = { ...state.stats, republicanAuthority: 55, revolutionaryFervor: 50 };
-  // `stats.workerControl` is a derived cache (docs/工人控制度改造方案.md §2.5), so this
+  // Worker control is no longer a persisted stat (docs/工人控制度改造方案.md §2.5), so this
   // fixture sets the two things the May Days gate actually reads: the CNT's share of the
   // union movement, and how much industry the local unions own.
   state.unionShare = { ...(state.unionShare ?? { CNT: 27, UGT: 14, UR: 2, ELA: 2, CNCA: 5, CONS: 1, other: 3, unorganized: 46 }), CNT: 40 };

@@ -156,12 +156,23 @@ const LEGACY_WORKER_CONTROL_BASELINE: Record<GameState['scenario'], number> = {
   '1936': (6 + 4) / 2,
 };
 
+type LegacyWorkerControlStats = GameState['stats'] & { workerControl?: number };
+
 const migrateControlShares = (state: LegacySaveState): LegacySaveState => {
   const record = state as Record<string, unknown>;
   const scenario = (record.scenario as GameState['scenario']) ?? '1931';
   const existing = record.controlShares as GameState['controlShares'] | undefined;
-  const stats = record.stats as GameState['stats'] | undefined;
+  const stats = record.stats as LegacyWorkerControlStats | undefined;
   const legacyWorkerControl = stats && Number.isFinite(stats.workerControl) ? stats.workerControl : undefined;
+
+  /** Drop the retired `stats.workerControl` after it has been folded into the pies. */
+  const stripLegacyStat = (next: LegacySaveState): LegacySaveState => {
+    const nextStats = (next as Record<string, unknown>).stats as Record<string, unknown> | undefined;
+    if (!nextStats || !('workerControl' in nextStats)) return next;
+    const cleaned = { ...nextStats };
+    delete cleaned.workerControl;
+    return { ...next, stats: cleaned } as LegacySaveState;
+  };
 
   // 已经有饼的档（新档二次读入）只需保证形状完整。
   const base: NonNullable<GameState['controlShares']> = existing
@@ -169,11 +180,11 @@ const migrateControlShares = (state: LegacySaveState): LegacySaveState => {
     : getInitialControlShares(scenario);
 
   if (existing || legacyWorkerControl === undefined) {
-    return { ...state, controlShares: base };
+    return stripLegacyStat({ ...state, controlShares: base });
   }
 
   const delta = legacyWorkerControl - LEGACY_WORKER_CONTROL_BASELINE[scenario];
-  if (Math.abs(delta) < 1e-9) return { ...state, controlShares: base };
+  if (Math.abs(delta) < 1e-9) return stripLegacyStat({ ...state, controlShares: base });
 
   const shift = (pie: Record<string, number>, privateKeys: readonly string[], workerKeys: readonly string[]) => {
     const next: Record<string, number> = { ...pie };
@@ -196,13 +207,13 @@ const migrateControlShares = (state: LegacySaveState): LegacySaveState => {
     return next;
   };
 
-  return {
+  return stripLegacyStat({
     ...state,
     controlShares: {
       land: shift(base.land as unknown as Record<string, number>, LAND_PRIVATE_KEYS, LAND_WORKER_KEYS),
       industry: shift(base.industry as unknown as Record<string, number>, INDUSTRY_PRIVATE_KEYS, INDUSTRY_WORKER_KEYS),
     } as GameState['controlShares'],
-  };
+  });
 };
 
 /**

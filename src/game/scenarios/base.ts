@@ -154,7 +154,6 @@ export const PRE_START_STATE: GameState = {
   stats: {
     armyLoyalty: 60,
     tension: 34,
-    workerControl: 10,
     anarchistMilitia: 0,
     republicanAuthority: 50,
     revolutionaryFervor: 10,

@@ -626,11 +626,6 @@ test('Accepting all three rungs actually reaches level 4 and unblocks both journ
   assert.deepEqual(afterSecond.controlShares, afterFirst.controlShares, 'rung 2 must not touch ownership');
   assert.deepEqual(afterThird.controlShares, afterSecond.controlShares, 'rung 3 must not touch ownership');
   assert.equal(
-    afterThird.stats.workerControl,
-    getDerivedWorkerControl(afterThird.controlShares!),
-    'the derived worker-control readout must still match the pies',
-  );
-  assert.equal(
     getDerivedWorkerControl(afterThird.controlShares!),
     getDerivedWorkerControl(start.controlShares!),
     'and the ladder must not move the worker share either',

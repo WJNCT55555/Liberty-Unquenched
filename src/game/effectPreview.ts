@@ -144,12 +144,14 @@ const BOOLEAN_FIELDS: Record<string, Labels> = {
 const STAT_LABELS: Record<keyof GameState['stats'], Labels & { reverseTone?: boolean }> = {
   armyLoyalty: { label: 'Army loyalty', labelZh: '军队忠诚' },
   tension: { label: 'Tension', labelZh: '紧张局势', reverseTone: true },
-  workerControl: { label: 'Control obrero', labelZh: '工人控制程度' },
   anarchistMilitia: { label: 'Anarchist militia', labelZh: '无政府主义民兵' },
   republicanAuthority: { label: 'Republican authority', labelZh: '共和国权威' },
   revolutionaryFervor: { label: 'Revolutionary fervor', labelZh: '革命热情' },
   bureaucratization: { label: 'Bureaucratization', labelZh: '官僚化', reverseTone: true }
 };
+
+/** `workerControl` 已从 `stats` 删除；它只是所有权饼的派生预览行。 */
+const WORKER_CONTROL_LABEL: Labels = { label: 'Control obrero', labelZh: '工人控制程度' };
 
 const DOMESTIC_POLICY_LABELS: Record<keyof GameState['domesticPolicy'], Labels & { reverseTone?: boolean }> = {
   land_law: { label: 'Land law', labelZh: '土地法' },
@@ -660,7 +662,7 @@ const addWorkerControlSummary = (
     ...state,
     controlShares: { ...state.controlShares, ...after },
   });
-  addNumericDelta(lines, STAT_LABELS.workerControl, before, afterValue);
+  addNumericDelta(lines, WORKER_CONTROL_LABEL, before, afterValue);
 };
 
 /**

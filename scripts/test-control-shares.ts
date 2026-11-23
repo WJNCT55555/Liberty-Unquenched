@@ -27,7 +27,6 @@ import {
 } from '../src/game/rules/mayDays';
 import { ECONOMY_COUNTERS, ECONOMY_ROUTE_JOURNAL_IDS, ECONOMY_ROUTE_RULES, advanceEconomyCounter, type EconomyCounter } from '../src/game/rules/economyReforms';
 import { migrateSaveState } from '../src/game/saveMigrations';
-import { gameReducer } from '../src/game/reducers/gameReducer';
 import { selectEconomyReformViewModel, areEconomyReformViewModelsEqual } from '../src/game/selectors';
 import { landAndFreedom } from '../src/game/action_affairs/land_and_freedom';
 import { joanPeiro } from '../src/game/advisors/joan_peiro';
@@ -336,11 +335,16 @@ const legacySave = {
   ...PRE_START_STATE,
   screen: 'game' as const,
   scenario: '1931' as const,
-  stats: { ...PRE_START_STATE.stats, workerControl: 10 },
+  stats: { ...PRE_START_STATE.stats, workerControl: 10 } as unknown as GameState['stats'],
   controlShares: undefined,
 } as unknown as GameState;
 const migrated = migrateSaveState(JSON.parse(JSON.stringify(legacySave)));
 assert(migrated.controlShares, 'A legacy save must receive ownership pies');
+assert.equal(
+  'workerControl' in (migrated.stats as Record<string, unknown>),
+  false,
+  'Migration must strip the retired stats.workerControl',
+);
 assert(isValidOwnershipPie(migrated.controlShares!.land), 'Migrated land pie must sum to 100');
 assert(isValidOwnershipPie(migrated.controlShares!.industry), 'Migrated industry pie must sum to 100');
 assert.equal(
@@ -363,6 +367,23 @@ const migratedTwice = migrateSaveState(JSON.parse(JSON.stringify(migrated)));
 assert(
   Math.abs(getWorkerControlEquivalent(migratedTwice) - getWorkerControlEquivalent(migrated)) < 1e-9,
   'Re-running the migration must be idempotent',
+);
+
+// 已有饼的档再带旧字段：只清理旧字段，不得重复折算。
+const legacyWithPies = {
+  ...migrated,
+  stats: { ...(migrated.stats as Record<string, unknown>), workerControl: 99 },
+} as unknown as GameState;
+const migratedWithPies = migrateSaveState(JSON.parse(JSON.stringify(legacyWithPies)));
+assert.equal(
+  'workerControl' in (migratedWithPies.stats as Record<string, unknown>),
+  false,
+  'A save that already has controlShares must still strip the legacy stat',
+);
+assert.deepEqual(
+  migratedWithPies.controlShares,
+  migrated.controlShares,
+  'A save that already has controlShares must not re-apply the legacy worker control',
 );
 
 // ---- 7. 内容层的真实选项走一遍，饼必须真的会动 ------------------------------
@@ -420,13 +441,17 @@ assert(
   'An ownership transfer must invalidate the read model',
 );
 
-// ---- 9. postReducer 必须把 workerControl 拉回派生值 -------------------------
+// ---- 9. stats.workerControl 已从 GameState 删除 ----------------------------
 
-const tampered = withState({ stats: { ...PRE_START_STATE.stats, workerControl: 99 } });
-const afterReducer = gameReducer(tampered, { type: 'NEXT_PHASE' });
-assert(
-  afterReducer.stats.workerControl <= 5,
-  `A hand-written workerControl must be overwritten by the derived value, got ${afterReducer.stats.workerControl}`,
+assert.equal(
+  'workerControl' in PRE_START_STATE.stats,
+  false,
+  'workerControl must no longer be a persisted stat',
+);
+assert.equal(
+  selectEconomyReformViewModel(createScenarioState('1936', 'normal', 'en')).ownershipSummary.workerControl,
+  5,
+  'The read model must still derive worker control from the pies',
 );
 
 // ---- 10. 5B：阈值类玩法改读所有权饼 -----------------------------------------

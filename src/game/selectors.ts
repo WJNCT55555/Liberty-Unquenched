@@ -595,8 +595,8 @@ export const areJournalViewModelsEqual = (left: JournalViewModel, right: Journal
  * 经济改造面板的读模型（docs/经济改造方案.md §8.3）。
  *
  * 只做两件事：把 18 个计数器的当前值摊平成一张表，把六条路线的进度算出来。
- * 与 `journal` 一样，面板只读这些字段；`workerControl` 之类会在第 5 期换掉的
- * 标尺不进读模型，避免界面提前绑死在旧字段上。
+ * 与 `journal` 一样，面板只读这些字段；旧的 `stats.workerControl` 已删除，
+ * 读模型只保留从所有权饼派生的 `ownershipSummary.workerControl`。
  */
 export interface EconomyReformViewModel {
   language: GameState['language'];

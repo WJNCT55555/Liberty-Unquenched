@@ -804,7 +804,7 @@ export interface GameState extends MapRuntimeState {
   currency_abolished_declared?: boolean;
   /**
    * 土地与生产资料所有权（两张六分饼，各张和恒为 100）。
-   * 取代 `stats.workerControl` 的单标尺；唯一写入口见 `rules/controlShares.ts`。
+   * 取代已删除的 `stats.workerControl` 单标尺；唯一写入口见 `rules/controlShares.ts`。
    * 可选：旧存档由 `migrateControlShares` 按剧本初值补齐。
    */
   controlShares?: EconomyOwnershipShares;
@@ -841,19 +841,6 @@ export interface GameState extends MapRuntimeState {
   stats: {
     armyLoyalty: number;
     tension: number;
-    /**
-     * **派生值，只读**（工人控制度改造方案 §2.5）。
-     *
-     * 真相来源是 `controlShares` 的两张饼；本字段由 `reducers/postReducer.ts` 在每次
-     * reducer 之后重算，等于两个部门劳动者份额的平均值（**国有制不计入**）。
-     *
-     * 三条使用规则：
-     *  1. **任何判定逻辑都不得读它**——门槛读饼（`mayDays.ts` 读 CNT 工会份额与地方
-     *     工会所有制，经济路线读 `getWorkersShare` / `getSocializedShare`）；
-     *  2. 手写它的值没有意义，`postReducer` 会覆盖；
-     *  3. 它只是给效果预览与旧界面文案用的显示口径，随饼图逐步退出。
-     */
-    workerControl: number;
     anarchistMilitia: number;
     republicanAuthority: number;
     revolutionaryFervor: number;

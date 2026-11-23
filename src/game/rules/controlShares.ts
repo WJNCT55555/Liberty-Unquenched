@@ -78,7 +78,7 @@ export const getStateShare = (state: GameState, sector: OwnershipSector): number
   finiteOrZero(getSector(state, sector).state);
 
 /**
- * 兼容读取器：**只统计劳动者份额，不把国有算进"工人控制"**。
+ * 读模型派生值：**只统计劳动者份额，不把国有算进"工人控制"**。
  * 旧口径的 `workerControl` 表达的是"工人控制程度"，国有化的工厂不是工人控制的工厂。
  */
 export const getWorkerControlEquivalent = (state: GameState): number =>
@@ -237,8 +237,8 @@ export const applyOwnershipDrift = (state: GameState): GameState => {
  * 逐月一致"这条验收标准可以成立。
  *
  * 返回的补丁**只包含 `controlShares`**：所有权饼是唯一真相。旧口径的
- * `stats.workerControl` 仍由 `postReducer` 从饼派生，但不再由本函数写入，
- * 避免局部 stats 覆盖整个 stats 对象（Peiró 白屏的根因）。
+ * `workerControl` 已从 `stats` 删除；读模型从饼派生，内容层不再写这个字段。
+ * 这样也避免了局部 stats 覆盖整个 stats 对象（Peiró 白屏的根因）。
  *
  * @param points 旧口径的影响力点数；正数默认落在两个部门的劳动者桶上。
  * @param spread 可选的重心覆盖（两个部门之间怎么分），默认土地 40% / 工业 60%——

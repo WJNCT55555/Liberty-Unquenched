@@ -14,7 +14,7 @@ import { IberianWarDetails } from '../../../components/IberianWarDetails';
 
 const series = ['civil_war', 'may_days'];
 const statNames: Partial<Record<keyof GameState['stats'], [string, string]>> = {
-  republicanAuthority: ['Republican authority', '共和国权威'], workerControl: ['Workers’ control', '工人控制'],
+  republicanAuthority: ['Republican authority', '共和国权威'],
   revolutionaryFervor: ['Revolutionary fervor', '革命热情'], bureaucratization: ['Bureaucratization', '官僚化'],
 };
 const factionNames = { Treintistas: '三十人集团', Cenetistas: '工团派', Faistas: 'FAI 派', Puristas: '纯粹派', Jabalistas: '野猪派' };

@@ -5,7 +5,6 @@ import { normalizeDomesticPolicyLawLevels } from '../lawStances';
 import { normalizeUnionShare } from '../unions';
 import { updateCoalitions, updatePartySupport } from '../utils';
 import { isRepublicCrisisSuspended } from '../rules/republicCrisis';
-import { getWorkerControlEquivalent } from '../rules/controlShares';
 import { applySecurityForcesDerivedState } from '../rules/securityForces';
 import {
   isSpanishCivilWarOngoing,
@@ -41,13 +40,9 @@ export const applyPostReducerPipeline = (
     // The Security Corps Law owns the Assault Guard establishment, so derived
     // security-force state is recomputed after law levels are normalized.
     newState = applySecurityForcesDerivedState(newState);
-    // `stats.workerControl` is a READ-ONLY derived value under the ownership model
-    // (docs/工人控制度改造方案.md §2.5): it is the mean of the two sectors' worker
-    // shares, so any direct write is overwritten here. Ownership itself lives in
-    // `controlShares` and only changes through `transferControlShare`.
-    if (newState.stats) {
-      newState.stats.workerControl = getWorkerControlEquivalent(newState);
-    }
+    // `stats.workerControl` was removed in Phase 2. Worker control is now a
+    // read-model value derived from `controlShares` in `selectors.ts`, not a
+    // persisted stat.
     if (!newState.wars) {
       newState.wars = {
         spanish_civil_war: 'not_started',
@@ -86,9 +81,8 @@ export const applyPostReducerPipeline = (
       newState.partySupport = updatePartySupport(newState);
     }
     if (newState.stats) {
-      // Content effects sometimes return a *partial* stats patch (notably
-      // `applyControlInfluence`, which only supplies `workerControl`). Merge over the
-      // previous stats before clamping so a missing patch key can never erase
+      // Content effects may return a partial stats patch. Merge over the previous
+      // stats before clamping so a missing patch key can never erase
       // revolutionaryFervor / tension / armyLoyalty and crash the UI.
       newState.stats = { ...(previousState.stats ?? {}), ...newState.stats };
       Object.keys(newState.stats).forEach(s => {

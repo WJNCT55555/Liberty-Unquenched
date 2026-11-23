@@ -15,7 +15,6 @@ const next = { ...state, ...seize };
 assert.equal(next.cataloniaControl, 'cnt_fai');
 assert.equal(next.stats.revolutionaryFervor, state.stats.revolutionaryFervor);
 assert.equal(next.stats.bureaucratization, state.stats.bureaucratization);
-assert.equal(Number.isFinite(next.stats.workerControl), true);
 assert.equal(Number.isFinite(next.stats.revolutionaryFervor), true);
 assert.equal(Number.isFinite(next.stats.bureaucratization), true);
 

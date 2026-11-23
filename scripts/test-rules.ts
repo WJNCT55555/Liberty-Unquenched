@@ -102,7 +102,7 @@ const stateWith = (patch: StatePatch): GameState => ({
 const peace = stateWith({ month: 1, unionShare: { CNT: 0, unorganized: 83 } });
 assert(calculateMonthlyIncome(peace, 2).resources === 1, 'Base resource income should be 1');
 assert(calculateMonthlyIncome(stateWith({ unionShare: { CNT: 40, unorganized: 43 } }), 2).resources === 3, 'CNT share bonus should be floored by 20-point bands');
-assert(calculateMonthlyIncome(stateWith({ unionShare: { CNT: 22 }, stats: { workerControl: 100 } }), 2).resources === 2, 'Worker control must no longer drive income');
+assert(calculateMonthlyIncome(stateWith({ unionShare: { CNT: 22 } }), 2).resources === 2, 'Worker control must no longer drive income');
 assert(calculateMonthlyIncome(peace, 2).armaments === 1, 'Peace armaments should arrive every second month');
 assert(calculateMonthlyIncome(peace, 3).armaments === 0, 'Peace armaments should be zero on alternating months');
 assert(calculateMonthlyIncome(stateWith({ civilWarStatus: 'ongoing' }), 3).armaments === 1, 'Wartime armaments should arrive monthly');
