@@ -70,14 +70,39 @@ const highFervorCouncil = {
 };
 assert.equal(checkEndings(highFervorCouncil).ending, 'GENERIC_WIN');
 
-// The Asturias settlement also supplies the regime.
+// The Asturias settlement also supplies the regime. The Asturias-only route never
+// sets civilWarStatus='won'; the ending check must treat its completed settlement
+// as a won revolution instead of classifying it as The Silent Republic.
 const asturias: GameState = {
   ...victory(),
+  civilWarStatus: 'not_started',
+  activeWar: null,
+  wars: { ...victory().wars, spanish_civil_war: 'not_started', asturias_war: 'won' },
   postwarSettlement: undefined,
-  asturiasVictory: { regime: 'free_commune_federation' },
+  asturiasVictory: { regime: 'free_commune_federation', completedAt: { year: 1939, month: 12 } },
 };
 assert.equal(checkEndings(withFreeCommune(asturias)).ending, ENDINGS.LAND_AND_FREEDOM);
 assert.equal(checkEndings(asturias).ending, ENDINGS.CHILDREN_OF_THE_PEOPLE);
+assert.equal(
+  checkEndings({ ...asturias, asturiasVictory: { regime: 'free_commune_federation' } }).isGameOver,
+  false,
+  'An unfinished Asturias settlement must not end at the May 1940 checkpoint',
+);
+
+// An Asturias council republic also needs its own fallback, not Silent Republic.
+const asturiasCouncil: GameState = {
+  ...asturias,
+  asturiasVictory: { regime: 'council_republic', completedAt: { year: 1939, month: 12 } },
+};
+assert.equal(checkEndings(asturiasCouncil).ending, ENDINGS.COUNCIL_REPUBLIC);
+
+// The Council Republic fallback waits for May 1940 and outranks Generic Win.
+const council: GameState = {
+  ...victory(),
+  postwarSettlement: { ...victory().postwarSettlement!, regime: 'council_republic' },
+};
+assert.equal(checkEndings({ ...council, month: 4 }).isGameOver, false);
+assert.equal(checkEndings(council).ending, ENDINGS.COUNCIL_REPUBLIC);
 
 // A later parliamentary settlement overrides the earlier free-commune regime.
 const overridden: GameState = {
@@ -152,7 +177,7 @@ assert.equal(checkEndings(popularFront).ending, ENDINGS.SYNDICATE_DREAM);
 assert.equal(checkEndings({ ...withSyndicalist(victory()), civilWarStatus: 'lost' }).ending, ENDINGS.WE_HAVE_PASSED);
 
 // Both endings have bilingual copy.
-for (const id of [ENDINGS.LAND_AND_FREEDOM, ENDINGS.SYNDICATE_DREAM, ENDINGS.REVOLUTION_WITHOUT_END]) {
+for (const id of [ENDINGS.LAND_AND_FREEDOM, ENDINGS.SYNDICATE_DREAM, ENDINGS.REVOLUTION_WITHOUT_END, ENDINGS.COUNCIL_REPUBLIC]) {
   const detail = ENDING_DETAILS[id];
   assert.ok(detail?.title && detail.titleZh && detail.description && detail.descriptionZh, `${id} needs bilingual text`);
 }

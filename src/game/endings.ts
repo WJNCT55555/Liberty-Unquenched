@@ -16,6 +16,7 @@ export const ENDINGS = {
   POPULAR_FRONT: 'POPULAR_FRONT',
   RUSSIAN_SPAIN: 'RUSSIAN_SPAIN',
   THE_GREAT_PURGE: 'THE_GREAT_PURGE',
+  COUNCIL_REPUBLIC: 'COUNCIL_REPUBLIC',
   SILENT_REPUBLIC: 'SILENT_REPUBLIC',
   FOR_WHOM_THE_BELL_TOLLS: 'FOR_WHOM_THE_BELL_TOLLS',
   ASTURIAS_WAR_LOST: 'ASTURIAS_WAR_LOST',
@@ -66,6 +67,11 @@ export const ENDING_DETAILS: Record<string, { title: string; titleZh: string; de
     titleZh: '大清洗',
     description: 'The revolution devours its own children. The PCE\'s influence grew too vast, and the Stalinists struck with ruthless efficiency. Utilizing the state power that the CNT-FAI naively helped legitimize, the secret police launched a sudden and devastating purge. You and the entire anarchist leadership have been arrested, branded as "Trotskyist-Fascist saboteurs" in show trials. The revolution is dead, strangled not by Franco\'s troops, but by the very "allies" we fought alongside. The dream ends in a cold cell.',
     descriptionZh: '革命吞噬了它自己的孩子。PCE 的势力膨胀到了无法控制的地步，斯大林主义者以冷酷的效率发动了袭击。利用 CNT-FAI 天真地帮助合法化的国家权力，秘密警察发动了一场突然而毁灭性的大清洗。你和整个无政府主义领导层遭到逮捕，在作秀公审中被诬蔑为“托派-法西斯破坏分子”。革命死了，不是被佛朗哥的军队绞杀，而是死在我们曾并肩作战的“盟友”手中。梦想在一间冰冷的牢房中终结。'
+  },
+  [ENDINGS.COUNCIL_REPUBLIC]: {
+    title: 'The Republic of Councils', titleZh: '委员会共和国',
+    description: 'May 1940. The war is over, and the old parliamentary state has not returned. The Congress of Workers’, Peasants’ and Soldiers’ Councils meets in Madrid; its Central Executive Committee appoints the commissars, and the CNT delegates sit beside the socialist, communist and republican parties without any one of them owning the state. There is no president, no Cortes, no ministry that can dissolve the councils. The Republic of Councils has survived its first year — not as the dictatorship of a single party, but as a fragile, argumentative, living democracy of producers. The old world is gone; what comes next is still being written.',
+    descriptionZh: '1940 年 5 月。战争结束了，旧的议会国家却没有回来。工农兵代表会议在马德里召开，中央执行委员会任命各人民委员；CNT 的代表与社会主义、共产主义和共和派政党同席而坐，没有任何一个党能独占国家。这里没有总统，没有议会，也没有哪个部会能够解散代表会议。委员会共和国熬过了它的第一年——它不是一党专政，而是一个脆弱、争吵不休、却仍在呼吸的生产者民主。旧世界已经消失；接下来要写什么，还没有定稿。',
   },
   [ENDINGS.SILENT_REPUBLIC]: {
     title: 'The Silent Republic',
@@ -145,6 +151,19 @@ const hasFreeCommuneRegime = (state: GameState): boolean => {
 const isMay1940 = (state: GameState): boolean =>
   state.year > 1940 || (state.year === 1940 && state.month >= 5);
 
+/** The Asturias settlement completed; the national civil war may never have started. */
+const hasCompletedAsturiasVictory = (state: GameState): boolean =>
+  Boolean(state.asturiasVictory?.completedAt);
+
+/**
+ * A won revolutionary war is either the national civil war or the Asturias
+ * settlement. The Asturias-only route intentionally leaves `civilWarStatus`
+ * at `not_started`, so checking only that field misclassified its free-commune
+ * and council endings as The Silent Republic.
+ */
+const hasWonRevolution = (state: GameState): boolean =>
+  state.civilWarStatus === 'won' || hasCompletedAsturiasVictory(state);
+
 const hasRevolutionaryCommitteeRegime = (state: GameState): boolean =>
   state.iberianSettlement?.regime === 'revolutionary_committee';
 
@@ -189,6 +208,12 @@ export const checkEndings = (state: GameState): GameState => {
     return checkEndings({ ...state, ending: null, isGameOver: false });
   }
   if (state.isGameOver) return state;
+
+  // The Asturias victory chain has its own settlement events; do not let the
+  // May 1940 checkpoint classify an unfinished chain as The Silent Republic.
+  if (state.wars?.asturias_war === 'won' && !hasCompletedAsturiasVictory(state)) {
+    return state;
+  }
 
   const freeCommuneRegime = hasFreeCommuneRegime(state);
   const landAndFreedom = freeCommuneRegime
@@ -258,20 +283,20 @@ export const checkEndings = (state: GameState): GameState => {
   // 5. Free Commune Federation: Land and Freedom when the free-commune economic
   // route is complete; Children of the People is the regime's fallback ending.
   // Both wait for the May 1940 checkpoint.
-  else if (state.civilWarStatus === 'won' && isMay1940(state) && freeCommuneRegime) {
+  else if (hasWonRevolution(state) && isMay1940(state) && freeCommuneRegime) {
     triggeredEnding = landAndFreedom ? ENDINGS.LAND_AND_FREEDOM : ENDINGS.CHILDREN_OF_THE_PEOPLE;
   }
   // 6. The Syndicate Is No Dream — the moderate syndicalist economic route.
-  else if (state.civilWarStatus === 'won' && isMay1940(state) && syndicalistDream) {
+  else if (hasWonRevolution(state) && isMay1940(state) && syndicalistDream) {
     triggeredEnding = ENDINGS.SYNDICATE_DREAM;
   }
-  // 7. The Council Republic continues past the generic May 1940 checkpoint;
-  // its own peacetime crisis/ending layer is still being built.
-  else if (state.civilWarStatus === 'won' && isMay1940(state) && hasCouncilRegime(state)) {
-    return state;
+  // 7. The Council Republic fallback: its own peacetime layer can override this
+  // later, but at May 1940 it must not fall through to The Silent Republic.
+  else if (hasWonRevolution(state) && isMay1940(state) && hasCouncilRegime(state)) {
+    triggeredEnding = ENDINGS.COUNCIL_REPUBLIC;
   }
   // 8. Generic Win (Fallback if won but no specific condition met)
-  else if (state.civilWarStatus === 'won' && isMay1940(state)) {
+  else if (hasWonRevolution(state) && isMay1940(state)) {
     triggeredEnding = 'GENERIC_WIN';
   }
   // 9. Time limits (May 1940)
