@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <title>Lliga</title>
+  <defs>
+    <clipPath id="seal"><circle cx="40" cy="40" r="33"/></clipPath>
+  </defs>
+  <circle cx="40" cy="40" r="37" fill="#f7edcf" stroke="#483320" stroke-width="3"/>
+  <g clip-path="url(#seal)">
+    <path fill="#e4ad38" d="M7 7h66v66H7z"/>
+    <path fill="none" stroke="#aa3421" stroke-width="7" d="M7 18h66M7 33h66M7 47h66M7 62h66"/>
+    <path fill="#f7edcf" stroke="#483320" stroke-width="2" d="M17 18h46v26Q63 59 40 66 17 59 17 44Z"/>
+    <path fill="#483320" d="M26 25h20v4l-5 1-5 21h9l6-9h4l-4 14H23v-4l5-1 5-21-7-1Z"/>
+  </g>
+</svg>
