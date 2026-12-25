@@ -3,6 +3,8 @@ import type { GameEvent, GameState } from '../types';
 import { adjustFactionDissents, adjustFactionInfluence, calculatePresidentialVotes } from '../utils';
 import { changeLaws, raiseLaw } from '../rules/lawChange';
 import { applyUnionShareDelta } from '../unions';
+import { hasSeatedCortes } from '../rules/electionSchedule';
+import { isRepublicanPartyPresent } from '../politicalEligibility';
 
 const presidentialElectionMeta = {
   category: 'politics' as const,
@@ -30,14 +32,14 @@ export const presidentialElectionDecision: GameEvent = {
   condition: (state) => {
     // Only triggers automatically if the president has left office (impeachment
     // or assassination), civil war hasn't started, and we haven't seen it yet.
-    return state.isPresidentImpeached === true && 
-           state.civilWarStatus === 'not_started' && 
+    return state.isPresidentImpeached === true && hasSeatedCortes(state) &&
+           state.civilWarStatus === 'not_started' &&
            !state.presidentElectionSeen;
   },
   title: 'The Presidential Election',
   titleZh: '共和国总统选举',
-  description: 'Niceto Alcalá-Zamora has left the presidency. Speaker Diego Martínez Barrio is acting as interim president until a new president is chosen by an electoral college of 940 members — the 470 current deputies of the Cortes and 470 newly elected electors.\n\nThe left-wing camp is split between two camps: Manuel Azaña, representing republican order and stable reforms, and — if the CNT is ready to unleash this beast — Ramón Franco with his radical Iberian federalist dream. In the center stands interim president Martínez Barrio of the moderate democratic wing of the Radical Republicans. On the right, the forces are united under José María Gil-Robles of CEDA.\n\nThe CNT National Committee now faces the first major threshold: shall we intervene and participate in this state election?',
-  descriptionZh: '尼塞托·阿尔卡拉-萨莫拉已离开总统职位。议长迭戈·马丁内斯·巴里奥将担任临时总统，直至新总统经由940名选举人团成员——470名现任议员加上470名另行普选的选举人——选出。\n\n左翼阵营分裂为两股力量：曼努埃尔·阿萨尼亚代表着共和秩序与渐进改革，而——若CNT准备释放这头野兽——拉蒙·佛朗哥代表着极端联邦派的狂想。在中间地带站着临时总统马丁内斯·巴里奥本人，激进共和党的温和民主翼。右翼则统一在CEDA领袖吉尔-罗伯斯的旗下。\n\n全国委员会现在面临第一道门槛：我们是否介入并参与这场总统大选？',
+  description: 'Niceto Alcalá-Zamora has left the presidency. Speaker Diego Martínez Barrio is acting as interim president until a new president is chosen by the sitting deputies of the Cortes and 470 newly elected electors.\n\nThe left-wing camp is split between two camps: Manuel Azaña, representing republican order and stable reforms, and — if the CNT is ready to unleash this beast — Ramón Franco with his radical Iberian federalist dream. In the center stands interim president Martínez Barrio of the moderate democratic wing of the Radical Republicans. On the right, the forces are united under José María Gil-Robles of CEDA.\n\nThe CNT National Committee now faces the first major threshold: shall we intervene and participate in this state election?',
+  descriptionZh: '尼塞托·阿尔卡拉-萨莫拉已离开总统职位。议长迭戈·马丁内斯·巴里奥将担任临时总统，直至本届议会议员和另行普选的 470 名选举人选出新总统。\n\n左翼阵营分裂为两股力量：曼努埃尔·阿萨尼亚代表着共和秩序与渐进改革，而——若CNT准备释放这头野兽——拉蒙·佛朗哥代表着极端联邦派的狂想。在中间地带站着临时总统马丁内斯·巴里奥本人，激进共和党的温和民主翼。右翼则统一在CEDA领袖吉尔-罗伯斯的旗下。\n\n全国委员会现在面临第一道门槛：我们是否介入并参与这场总统大选？',
   options: [
     {
       text: 'Abstain. "Aborrecemos a todo gobernante."',
@@ -109,8 +111,8 @@ export const presidentialElectionPrimary: GameEvent = {
     {
       text: 'Ramón Franco. Let the Iberian Eagle fly.',
       textZh: '拉蒙·佛朗哥。让伊比利亚之鹰起飞。',
-      subtitle: 'A radical gamble. Federalism, regional autonomy, a Franco against Franco. The establishment will tremble.',
-      subtitleZh: '一场激进的豪赌。联邦主义、区域自决、一个“反对佛朗哥的佛朗哥”。建制派会因此而颤抖。但这会让主流温和派感到极度不安。',
+      subtitle: 'A radical gamble on federalism and regional autonomy. The establishment will tremble and the moderates will be uneasy.',
+      subtitleZh: '一场押注联邦主义与区域自治的豪赌。建制派会因此而颤抖，温和派也会感到不安。',
       condition: (state) => (state.ramon_franco_campaign_count || 0) >= 3,
       unavailableSubtitle: () => 'Requires Ramón Franco to have completed all 3 presidential campaign events.',
       unavailableSubtitleZh: () => '需要拉蒙·佛朗哥完成全部 3 次总统竞选宣传活动。',
@@ -141,8 +143,14 @@ export const presidentialElectionCandidateSelection: GameEvent = {
   condition: () => false, // Handled sequentially via currentEvent transitions
   title: 'Endorsing a Presidential Candidate',
   titleZh: '大选候选人背书',
-  description: 'With the Left candidate chosen, we now face the three-way general election. The CNT National Committee must decide where our underground networks, street mobs, and workers\' assemblies will throw their support. The Left is our natural class ally — but Diego Martínez Barrio represents the moderate center that refused to bow to CEDA. José María Gil-Robles, on the other hand, is the leader of the authoritarian clerical Right... supporting him would shock our base, but perhaps it is a necessary deal, or a way to provoke the revolution.',
-  descriptionZh: '左翼代表已经确定。现在大选迫在眉睫，全国委员会必须决定，将CNT的街头力量、地下组织和工会大会投向三方中的哪一方。左翼是我们的天然阶级盟友——但迭戈·马丁内斯·巴里奥代表了那个拒绝屈服于CEDA的温和共和中间派。而何塞·马利亚·吉尔-罗伯斯则是反动 clerical 右翼的领袖……支持他会彻底震惊我们的基本盘，但也许这是避免更坏结果的交易，或者能磨砺出真正的革命洪流。',
+  description: state => 'The left has chosen its candidate. The CNT National Committee must now decide whom to back through its unions and street campaigns.'
+    + (isRepublicanPartyPresent(state, 'PRRevS')
+      ? ` The moderates and federalists who lead PRRevS have pledged their deputies and electors to ${state.presidentElectionLeftCandidate === 'ramon_franco' ? 'Ramón Franco' : 'Manuel Azaña'}, whoever the CNT endorses.`
+      : ''),
+  descriptionZh: state => '左翼候选人已经确定。CNT 全国委员会现在要决定，动员工会和街头力量为谁助选。'
+    + (isRepublicanPartyPresent(state, 'PRRevS')
+      ? `主导革命共和工团党（PRRevS）的温和派和联邦派已决定，党内议员和选举人将一致投给${state.presidentElectionLeftCandidate === 'ramon_franco' ? '拉蒙·佛朗哥' : '曼努埃尔·阿萨尼亚'}。即使 CNT 另有属意，党团也会坚持这一决定。`
+      : ''),
   options: [
     {
       text: (state) => `Support the Left — [${state.presidentElectionLeftCandidate === 'ramon_franco' ? 'Ramón Franco' : 'Manuel Azaña'}].`,
@@ -509,7 +517,7 @@ export const presidentialElectionAutoResolve: GameEvent = {
   condition: () => false, // Handled sequentially via currentEvent transitions
   title: 'Presidential Election: Abstention Path',
   titleZh: '总统选举：弃权路线',
-  description: 'The CNT has stood aside, refusing to participate in the presidential election. In our absence, the 470 deputies of the Cortes and the 470 newly elected electors convene to cast their votes based on the prevailing strength of each political party.',
+  description: 'The CNT has stood aside. The sitting deputies of the Cortes and the 470 newly elected electors cast their votes according to their party affiliations.',
   descriptionZh: 'CNT选择不介入总统选举。议会的议员和另行普选的选举人将按照各党派现有的政治力量自行投票。整个大选在没有工会干涉的情况下进行。',
   renderContent: (state) => {
     const isZh = state.language === 'zh';
@@ -523,7 +531,7 @@ export const presidentialElectionAutoResolve: GameEvent = {
     
     return React.createElement('div', { className: 'w-full mt-4 font-mono text-sm border border-ink p-4 bg-paper' },
       React.createElement('div', { className: 'border-b border-ink pb-2 mb-2 font-bold uppercase text-center' },
-        isZh ? '第一轮计票结果 (总计940票)' : 'First Round Voting Results (Total 940)'
+        isZh ? `第一轮计票结果（基数 ${results.total}）` : `First Round Voting Results (Base ${results.total})`
       ),
       React.createElement('table', { className: 'w-full text-left' },
         React.createElement('thead', null,
@@ -542,12 +550,13 @@ export const presidentialElectionAutoResolve: GameEvent = {
               React.createElement('td', { className: 'py-1 text-right' }, c.dep),
               React.createElement('td', { className: 'py-1 text-right' }, c.elec),
               React.createElement('td', { className: 'py-1 text-right font-bold' }, c.tot),
-              React.createElement('td', { className: 'py-1 text-right font-bold' }, `${((c.tot / 940) * 100).toFixed(1)}%`)
+              React.createElement('td', { className: 'py-1 text-right font-bold' }, `${((c.tot / results.total) * 100).toFixed(1)}%`)
             )
           )
         )
       ),
       React.createElement('div', { className: 'mt-4 pt-2 border-t border-ink flex flex-col gap-1 text-xs' },
+        renderPrrevsVotes(results.prrevsVotes, isZh, 'azana'),
         React.createElement('div', null, 
           isZh 
             ? `需2/3多数：${results.majorityRequired} 票` 
@@ -562,7 +571,7 @@ export const presidentialElectionAutoResolve: GameEvent = {
                 ? '✅ A candidate reached the 2/3 majority.'
                 : '⚠️ No one reached 2/3 majority -> Proceed to second round (simple majority).')
         ),
-        React.createElement('div', { className: 'text-ink-light italic mt-1' },
+        !results.hasWinner && React.createElement('div', { className: 'text-ink-light italic mt-1' },
           isZh
             ? '历史性退选：由于右翼威胁，马丁内斯·巴里奥宣布退选，并呼吁中间派代表支持阿萨尼亚，确保左翼在第二轮中获得绝对多数。'
             : 'Historical Backing: To block a right-wing takeover, Martínez Barrio retires and endorses Azaña, ensuring an absolute majority for the Left in the second round.'
@@ -713,6 +722,17 @@ function getWinnerEffects(state: GameState, winner: string) {
   }
 }
 
+function renderPrrevsVotes(
+  { deputies, electors }: ReturnType<typeof calculatePresidentialVotes>['prrevsVotes'],
+  isZh: boolean,
+  candidate: 'azana' | 'ramon_franco',
+) {
+  if (!deputies && !electors) return null;
+  return React.createElement('div', null, isZh
+    ? `PRRevS 投给${candidate === 'ramon_franco' ? '拉蒙·佛朗哥' : '曼努埃尔·阿萨尼亚'}的 ${deputies} 张议员票和 ${electors} 张选举人票已计入上表。`
+    : `The totals for ${candidate === 'ramon_franco' ? 'Ramón Franco' : 'Manuel Azaña'} include ${deputies} PRRevS deputy votes and ${electors} PRRevS elector votes.`);
+}
+
 function renderResultsTable(state: GameState, isRound2: boolean) {
   const isZh = state.language === 'zh';
   const leftCand = state.presidentElectionLeftCandidate || 'azana';
@@ -733,8 +753,8 @@ function renderResultsTable(state: GameState, isRound2: boolean) {
   return React.createElement('div', { className: 'w-full mt-4 font-mono text-sm border border-ink p-4 bg-paper' },
     React.createElement('div', { className: 'border-b border-ink pb-2 mb-2 font-bold uppercase text-center' },
       isZh 
-        ? `${isRound2 ? '第二轮' : '第一轮'}大选计票结果 (总计940票)` 
-        : `${isRound2 ? 'Second Round' : 'First Round'} Ballot Counting (Total 940)`
+        ? `${isRound2 ? '第二轮' : '第一轮'}大选计票结果（基数 ${results.total}）`
+        : `${isRound2 ? 'Second Round' : 'First Round'} Ballot Counting (Base ${results.total})`
     ),
     React.createElement('table', { className: 'w-full text-left' },
       React.createElement('thead', null,
@@ -753,12 +773,13 @@ function renderResultsTable(state: GameState, isRound2: boolean) {
             React.createElement('td', { className: 'py-1 text-right font-mono' }, c.dep),
             React.createElement('td', { className: 'py-1 text-right font-mono' }, c.elec),
             React.createElement('td', { className: 'py-1 text-right font-mono font-bold' }, c.tot),
-            React.createElement('td', { className: 'py-1 text-right font-mono font-bold text-cnt-red' }, `${((c.tot / 940) * 100).toFixed(1)}%`)
+            React.createElement('td', { className: 'py-1 text-right font-mono font-bold text-cnt-red' }, `${((c.tot / results.total) * 100).toFixed(1)}%`)
           )
         )
       )
     ),
     React.createElement('div', { className: 'mt-4 pt-2 border-t border-ink flex flex-col gap-1 text-xs' },
+      renderPrrevsVotes(results.prrevsVotes, isZh, leftCand),
       React.createElement('div', null, 
         isZh 
           ? `胜选线：${isRound2 ? '简单多数（得票最高者）' : `2/3 绝对多数（即 ${results.majorityRequired} 票）`}` 

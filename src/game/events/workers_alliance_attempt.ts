@@ -12,7 +12,7 @@ export const workersAllianceAttempt: GameEvent = {
   id: 'workers_alliance_attempt',
   meta: uhpAsturiasMeta,
   condition: (state) => {
-    if (state.uhp_attempt_triggered) return false;
+    if (state.uhp_attempt_triggered || state.activeCoalitions.some(c => c.activeId === 'popular_front')) return false;
 
     // 触发点不是日期，而是"激进-CEDA 联盟执政"这一历史政府状态（1933·11 上台）。
     // 人民阵线执政意味着 CNT 已走议会合作路线，不再有 UHP 的空间

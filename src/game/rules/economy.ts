@@ -2,6 +2,7 @@ import type { GameState, LawId } from '../types';
 import { getPolicyLevelDefinition, LAW_DEFINITION_BY_ID, type PolicyModifier } from './policyDefinitions';
 import { calculateEconomyReformGraphs, EMPTY_ECONOMY_REFORM_GRAPHS, type EconomyReformGraphs } from './economyReforms';
 import { readAnnualEconomicImpulse } from './annualEconomicImpulse';
+import { WOMENS_RIGHTS_LAWS } from './womensRights';
 
 export interface EconomyBreakdown {
   isCivilWar: boolean;
@@ -211,7 +212,9 @@ export const calculateMonthlyEconomy = (state: GameState): EconomyBreakdown => {
     workplaceSafety: monthlyPolicyCost('workplace_safety', state.domesticPolicy.workplace_safety),
     minimumWage: monthlyPolicyCost('min_wage', state.domesticPolicy.min_wage),
     education: monthlyPolicyCost('education_institutions', state.domesticPolicy.education_institutions),
-    womensRights: monthlyPolicyCost('womens_rights', state.domesticPolicy.womens_rights),
+    womensRights: roundTo(
+      WOMENS_RIGHTS_LAWS.reduce((sum, id) => sum + monthlyPolicyCost(id, state.domesticPolicy[id]), 0), 2,
+    ),
     warMobilization: isCivilWar ? 3.5 : 0,
     military: ((state.military_spending ?? ECONOMIC_RULES.defaults.militarySpending) / 100) * (isCivilWar ? 8 : 3),
     debtInterest: currentDebt * ((isCivilWar ? 0.05 : 0.02) / 12),

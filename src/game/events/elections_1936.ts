@@ -2,6 +2,8 @@ import type { GameEvent } from '../types';
 import { getDueGeneralElectionKind } from '../rules/electionSchedule';
 import {
   generalElectionCampaignOptions,
+  hasPopularFront,
+  opposePopularFront,
 } from './general_election';
 
 const election1936Meta = {
@@ -14,19 +16,22 @@ const election1936Meta = {
 const election1936CampaignOptions: GameEvent['options'] = [
   {
     ...generalElectionCampaignOptions[1],
-    text: 'Amnesty First! Quietly lift the abstention campaign to free our comrades.',
-    textZh: '特赦优先！悄然取消反选举宣传，号召选民投票以释放我们的同志。',
-    subtitle: 'Boosts Popular Front turnout significantly. Tens of thousands of workers will vote to empty the prisons.',
-    subtitleZh: '大幅推高人民阵线的投票率。数万名工人将为了清空监狱而走向投票箱。',
+    text: state => hasPopularFront(state) ? 'Amnesty first! Mobilize voters for the Popular Front.'
+      : 'Amnesty first! Mobilize voters for sympathetic left-wing parties.',
+    textZh: state => hasPopularFront(state) ? '特赦优先！动员工人投票支持人民阵线。'
+      : '特赦优先！动员工人投票支持友好的左翼政党。',
+    subtitle: 'Lift the abstention campaign. CNT voters back friendly left-wing parties without joining their lists.',
+    subtitleZh: '停止弃权宣传，号召 CNT 选民支持友好的左翼政党。CNT 不加入候选名单。',
   },
   {
     ...generalElectionCampaignOptions[0],
     text: 'Absolute Abstention! "No votéis" – The ballot box is the tomb of revolution.',
     textZh: '绝对弃权！“不要投票”——选票箱是革命的坟墓。',
-    subtitle: 'Maintains pure anarchist anti-electoral principles. This will likely hand victory to the right-wing National Front.',
-    subtitleZh: '维持纯粹的无政府主义反选举原则。这很可能将胜利拱手让给右翼的国家阵线。',
+    subtitle: 'CNT voters abstain. Faísta influence and revolutionary fervor rise.',
+    subtitleZh: 'CNT 选民弃权。无政府主义者的影响力和革命热情上升。',
   },
   ...generalElectionCampaignOptions.slice(2),
+  opposePopularFront,
 ];
 
 /** Historical presentation root for the second constitutional dissolution. */
@@ -38,7 +43,11 @@ export const elections1936: GameEvent = {
     && getDueGeneralElectionKind(state) === 'historical_1936',
   title: '1936 General Elections',
   titleZh: '1936年大选',
-  description: 'The Radical-CEDA coalition has collapsed after the second constitutional crisis. Spain is polarized between the Popular Front and the National Front, while CNT and a possible PRRevS hold potentially decisive votes. This historical February 1936 contest occurs only after the second dissolution; alternative governments retain their own election calendar.',
-  descriptionZh: '第二次宪政危机后，激进党—CEDA 联盟已经瓦解。西班牙在人民阵线与国民阵线之间严重极化，而 CNT 以及可能存在的 PRRevS 掌握着足以决定结果的选票。只有发生第二次议会解散时，才会举行这场历史性的1936年2月大选；架空政府将继续遵循自己的选举日程。',
+  description: state => hasPopularFront(state)
+    ? 'The Radical–CEDA cabinet has fallen. The Popular Front promises amnesty. Families of prisoners urge the unions to turn out, while militants insist that the CNT should keep its distance. What should the unions tell their members?'
+    : 'The Radical–CEDA cabinet has fallen. The left enters the election without a Popular Front pact. Local unions debate whether to mobilize for amnesty. Only alliances formed before the vote can pool their seats.',
+  descriptionZh: state => hasPopularFront(state)
+    ? '激进党—CEDA 内阁倒台了。人民阵线承诺实行特赦，囚犯家属恳请工会动员投票，坚持反议会立场的同志却要求 CNT 与竞选联盟划清界限。各地工会该如何回应？'
+    : '激进党—CEDA 内阁倒台了。左翼各党未能组成人民阵线。各地工会正在争论，要不要为了争取特赦而动员投票。只有选前已经结盟的政党才能合并计算议席。',
   options: election1936CampaignOptions,
 };

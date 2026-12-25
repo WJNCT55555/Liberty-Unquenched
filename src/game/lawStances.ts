@@ -9,6 +9,7 @@ import {
 } from './types';
 import { LAW_DEFINITIONS, type PolicyCategory, type PolicyDefinition } from './rules/policyDefinitions';
 import { isRepublicanPartyEligible } from './politicalEligibility';
+import { isWomensRightsLaw, WOMENS_RIGHTS_LAWS } from './rules/womensRights';
 
 export const LAW_STANCE_SCORE: Record<LawStance, number> = {
   strongly_support: 8,
@@ -20,7 +21,7 @@ export const LAW_STANCE_SCORE: Record<LawStance, number> = {
 
 export const LEGAL_STANCE_PARTIES: LegalStanceParty[] = [
   'POUM', 'PCE', 'PSOE', 'PS', 'ERC', 'IR', 'UR', 'PNV',
-  'PRR', 'DLR', 'AP', 'RE', 'CT', 'FE',
+  'PRR', 'DLR', 'LC', 'AP', 'RE', 'CT', 'FE',
 ];
 
 export type LawCategory = PolicyCategory;
@@ -139,12 +140,13 @@ export const getPartyLawSatisfaction = (state: GameState, actor: PoliticalActor)
     const currentLevel = Number(state.domesticPolicy[definition.id] || 0);
     const level = Math.max(0, Math.min(definition.levels.length - 1, currentLevel));
     const score = getEffectiveLawStanceScore(state, actor, definition.id, level);
-    // Equal weight is the first-pass rule.  Keeping the calculation here
-    // makes future per-law importance weights easy to add without changing UI.
+    // The two independent statutes share the former group's weight. Political
+    // rights already count once, including suffrage.
+    const weight = isWomensRightsLaw(definition.id) ? 1 / WOMENS_RIGHTS_LAWS.length : 1;
     const contribution = Math.round((score / 10) * 100);
     contributions[definition.id] = contribution;
-    categoryTotals[definition.category].weighted += contribution;
-    categoryTotals[definition.category].weight += 1;
+    categoryTotals[definition.category].weighted += contribution * weight;
+    categoryTotals[definition.category].weight += weight;
   }
 
   const byCategory = {

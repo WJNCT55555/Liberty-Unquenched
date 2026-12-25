@@ -1,5 +1,6 @@
 import type {
   CoalitionId,
+  GameEvent,
   GameState,
   GeneralElectionParticipation,
   GeneralElectionReason,
@@ -10,6 +11,46 @@ const CONSTITUENT_ELECTION = { year: 1931, month: 6 } as const;
 const FIRST_HISTORICAL_EARLY_ELECTION = { year: 1933, month: 11 } as const;
 const SECOND_HISTORICAL_EARLY_ELECTION = { year: 1936, month: 2 } as const;
 const GENERAL_ELECTION_TERM_MONTHS = 48;
+
+export const hasSeatedCortes = (state: GameState): boolean =>
+  !state.earlyElectionInProgress && !state.governmentCrisis
+  && state.generalElectionSchedule?.reason === 'term_expiry'
+  && Boolean(state.generalElectionSchedule.lastElectionAt);
+
+/** A dissolution decree starts an election. Only a seated Cortes may review it. */
+export const canReviewDissolution = (state: GameState): boolean =>
+  state.dissolutionCount >= 2 && hasSeatedCortes(state)
+  && state.government?.president === 'Niceto Alcalá-Zamora' && state.zamoraStatus !== 'dead'
+  && !state.isPresidentImpeached && state.civilWarStatus === 'not_started'
+  && !state.eventHistory?.resolved?.includes('impeach_president_event');
+
+export const canImpeachPresident = (state: GameState): boolean =>
+  state.impeachPresidentAvailable && canReviewDissolution(state);
+
+/** Preserve the player's campaign decisions if a save already reached a premature ballot. */
+export function reconcilePresidentialBallot(state: GameState, events: readonly GameEvent[]): GameState {
+  const isBallot = (event: GameEvent) => event.id.startsWith('presidential_election_');
+  if (!hasSeatedCortes(state)) {
+    const current = state.currentEvent && isBallot(state.currentEvent) ? state.currentEvent : null;
+    const ballot = current ?? state.pendingEvents.find(isBallot);
+    if (!ballot) return state;
+    return {
+      ...state,
+      deferredPresidentialElectionId: ballot.id,
+      currentEvent: current ? null : state.currentEvent,
+      pendingEvents: state.pendingEvents.filter(event => !isBallot(event)),
+    };
+  }
+  if (!state.deferredPresidentialElectionId || !state.isPresidentImpeached
+    || state.civilWarStatus !== 'not_started') return state;
+  const ballot = events.find(event => event.id === state.deferredPresidentialElectionId && isBallot(event));
+  if (!ballot) return state;
+  return {
+    ...state,
+    deferredPresidentialElectionId: undefined,
+    pendingEvents: [...state.pendingEvents, { ...ballot, date: { year: state.year, month: state.month } }],
+  };
+}
 
 type ElectionScheduleSource = Pick<
   GameState,
@@ -57,6 +98,7 @@ const ELECTION_REASONS = new Set<GeneralElectionReason>([
 ]);
 const ELECTION_PARTICIPATION = new Set<GeneralElectionParticipation>([
   'abstain',
+  'oppose_front',
   'support_left',
   'prrevs_independent',
   'prrevs_left_alliance',

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { createScenarioState } from '../src/game/scenarios';
 import {
   formatGeneralElectionViewModel,
@@ -12,6 +13,7 @@ import {
 import {
   GENERAL_ELECTION_BLOC_PARTIES,
   calculateElectionResults,
+  calculatePresidentialVotes,
   calculateRawVotes,
   summarizeGeneralElection,
 } from '../src/game/utils/election';
@@ -32,6 +34,7 @@ import {
 import {
   cedaRadicalUnderstanding,
   nationalCounterrevolutionaryFront,
+  popularFrontPact,
 } from '../src/game/events/electoral_coalition_formations';
 import {
   generalElectionCampaign,
@@ -40,6 +43,12 @@ import {
   hungParliamentFormation,
 } from '../src/game/events/general_election';
 import { presidentialDissolutionOfCortes } from '../src/game/events/presidential_dissolution';
+import {
+  presidentialElectionAutoResolve,
+  presidentialElectionCandidateSelection,
+  presidentialElectionResults,
+  presidentialElectionResultsRound2,
+} from '../src/game/events/presidential_election_chain';
 import { setOrganizationEstablished } from '../src/game/organizations';
 import type { Party } from '../src/game/types';
 
@@ -241,7 +250,16 @@ const withoutCeda = {
 };
 assert.equal(nationalCounterrevolutionaryFront.condition?.({ ...withoutCeda, year: 1936, month: 1 }), true);
 const nationalFrontAgreement = nationalCounterrevolutionaryFront.options[0].effect({ ...withoutCeda, year: 1936, month: 1 });
-const contested1936 = formCoalition({ ...withoutCeda, ...nationalFrontAgreement }, 'popular_front');
+const january1936 = { ...withoutCeda, ...nationalFrontAgreement, month: 1 };
+assert.equal(popularFrontPact.condition?.(january1936), true);
+const pact = popularFrontPact.options[0].effect(january1936);
+const contested1936 = { ...january1936, ...pact, month: 2 };
+assert.equal(contested1936.rulingCoalition, withoutCeda.rulingCoalition);
+assert.equal(contested1936.cntStance, withoutCeda.cntStance);
+assert.equal(contested1936.crossroads_choice, undefined);
+assert.equal(contested1936.activeCoalitions.find(c => c.activeId === 'popular_front')?.formedAt.month, 1);
+assert.equal(popularFrontPact.condition?.(contested1936), false);
+assert.deepEqual(popularFrontPact.options[0].effect(contested1936), {});
 const absoluteAbstention1936 = elections1936.options[1].effect(contested1936);
 const amnestyMobilization1936 = elections1936.options[0].effect(contested1936);
 const abstentionOutcome1936 = summarizeGeneralElection({ ...contested1936, ...absoluteAbstention1936 });
@@ -444,6 +462,50 @@ assert.equal(
   false,
   'A PRRevS majority must skip the coalition bargaining menu.',
 );
+// The sitting deputies and the newly elected delegation are independent.
+// Give PRRevS all 470 electors so that even a small defection is visible.
+const presidentialState = {
+  ...prrevsMajorityState,
+  cortes: { ...emptyCortes, PRRevS: 299, PNV: 4, FE: 13, AP: 157 },
+  presidentElectionRound: 1 as const,
+  cntParticipatePresidential: true,
+  presidentElectionActiveCandidate: 'martinez_barrio' as const,
+};
+for (const nominee of ['azana', 'ramon_franco'] as const) {
+  const state = { ...presidentialState, presidentElectionLeftCandidate: nominee };
+  const name = nominee === 'azana' ? 'Manuel Azaña' : 'Ramón Franco';
+  const result = calculatePresidentialVotes(state, nominee, 'martinez_barrio');
+  assert.deepEqual(result.prrevsVotes, { deputies: 299, electors: 470 });
+  assert.deepEqual(result.deputyVotes, { left: 299, martinez_barrio: 4, gil_robles: 170 });
+  assert.equal(result.electorVotes.left, 470);
+  assert.equal(result.votes.left, 769, 'CNT endorsement and the Franco modifier cannot redirect pledged votes.');
+  assert.equal(presidentialElectionResults.options[0].condition?.(state), true);
+  assert.equal(presidentialElectionResults.options[1].condition?.(state), false);
+  assert.equal(presidentialElectionResults.options[0].effect(state).government?.president, name);
+  const description = presidentialElectionCandidateSelection.description;
+  assert.ok(typeof description === 'function' && description(state).includes(name));
+  const html = renderToStaticMarkup(presidentialElectionResults.renderContent!(state));
+  assert.ok(html.includes(name) && html.includes('299 PRRevS') && html.includes('470 PRRevS'));
+
+  const split = { ...state, cortes: { ...emptyCortes, PRRevS: 100, AP: 373 } };
+  assert.equal(presidentialElectionResults.options[1].condition?.(split), true);
+  const runoff = { ...split, presidentElectionRound: 2 as const, presidentElectionActiveCandidate: 'gil_robles' as const };
+  assert.equal(calculatePresidentialVotes(runoff, nominee, 'gil_robles').votes.left, 570);
+  assert.equal(presidentialElectionResultsRound2.options[0].effect(runoff).government?.president, name);
+}
+const abstaining = { ...presidentialState, cntParticipatePresidential: false, presidentElectionActiveCandidate: null };
+assert.equal(calculatePresidentialVotes(abstaining, 'azana', null).votes.left, 769);
+const abstentionTable = renderToStaticMarkup(presidentialElectionAutoResolve.renderContent!({ ...abstaining, language: 'zh' }));
+assert.ok(abstentionTable.includes('阿萨尼亚') && abstentionTable.includes('299 张议员票'));
+assert.ok(!abstentionTable.includes('宣布退选'), 'A first-round victory needs no runoff.');
+const excluded = {
+  ...presidentialState,
+  republicanPartyStatus: { PRRevS: 'excluded' as const, FE: 'excluded' as const },
+};
+const excludedResult = calculatePresidentialVotes(excluded, 'azana', 'martinez_barrio');
+assert.deepEqual(excludedResult.prrevsVotes, { deputies: 0, electors: 0 });
+assert.equal(excludedResult.deputyVotes.gil_robles, 157);
+
 const repeatElection = hungParliamentFormation.options[1].effect({
   ...resultState,
   pendingEvents: [],

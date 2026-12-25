@@ -20,7 +20,7 @@ const textOf = (t: unknown, s: GameState): string =>
 const LAW_KEYS = [
   'land_law', 'public_order_law', 'security_corps_law', 'army_reform_law', 'militia_legality_law',
   'land_reform_progress', 'regional_autonomy_progress', 'max_hours_law', 'min_wage', 'workplace_safety',
-  'political_rights', 'womens_rights', 'religion_policy', 'education_institutions', 'language_policy',
+  'political_rights', 'abortion_rights', 'divorce_rights', 'religion_policy', 'education_institutions', 'language_policy',
   'union_status', 'mixed_jury_cnt_opposed',
 ] as const;
 

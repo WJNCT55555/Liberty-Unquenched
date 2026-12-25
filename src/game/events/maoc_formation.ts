@@ -14,6 +14,7 @@ export const maocFormation: GameEvent = {
   date: { year: 1933, month: 1 },
   condition: (state) =>
     state.scenario !== '1936'
+    && !state.postwarSettlement?.completedAt && state.organizations?.MAOC?.status !== 'dissolved'
     && isAtOrAfter(state, 1933, 1)
     && !isOrganizationEstablished(state, 'MAOC'),
   title: 'The Founding of the MAOC',

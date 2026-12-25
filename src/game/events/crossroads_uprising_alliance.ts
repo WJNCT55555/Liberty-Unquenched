@@ -54,9 +54,13 @@ export const crossroadsUprisingAlliance: GameEvent = {
     {
       text: 'Option B: The Anti-Fascist Alliance! Build the Popular Front to defeat reaction at the ballot box.',
       textZh: '选项 B：反法西斯同盟！组建人民阵线，用选票彻底击败反动派。',
+      subtitle: 'The CNT brokers the pact and cooperates with the front. Relations with PSOE and the Republican Left each rise by 5.',
+      subtitleZh: 'CNT 促成选举协定并转向合作，与社会党和共和左翼的关系各提升 5 点。',
       effect: (state) => {
-        // Form the popular front coalition
+        if (state.crossroads_uprising_alliance_decided || state.journal?.journal_uhp?.status !== 'completed'
+          || state.activeCoalitions.some(c => c.activeId === 'popular_front' || c.activeId === 'workers_alliance')) return {};
         const nextState = formCoalition(state, 'popular_front');
+        if (nextState === state) return {};
         
         // Option B must NOT decrease tension. We can keep it the same or slightly increase.
         // Treintistas and Puristas influence must NOT increase.
@@ -78,6 +82,11 @@ export const crossroadsUprisingAlliance: GameEvent = {
           crossroads_uprising_alliance_decided: true,
           crossroads_choice: 'popular_front',
           cntStance: 'cooperate' as const,
+          partyRelations: {
+            ...state.partyRelations,
+            PSOE: Math.min(100, (state.partyRelations.PSOE ?? 0) + 5),
+            IR: Math.min(100, (state.partyRelations.IR ?? 0) + 5),
+          },
           factions: newFactions,
           journal: updatedJournal,
           activeCoalitions: nextState.activeCoalitions,

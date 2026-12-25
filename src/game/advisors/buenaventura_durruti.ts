@@ -29,8 +29,8 @@ export const buenaventuraDurruti: Advisor = {
         // barely moves.
         ...adjustMilitarization(state, 'cnt', 2)
       }),
-      description: 'We have expanded the anarchist militias in Aragon and Catalonia. While this bolsters the fight against Franco, it creates friction with Republican government forces who demand centralized command.',
-      descriptionZh: '我们在阿拉贡和加泰罗尼亚扩充了无政府主义民兵。虽然这加强了对抗佛朗哥的战斗，但也与要求中央集权的共和国政府军队产生了摩擦。',
+      description: 'We have expanded the anarchist militias in Aragon and Catalonia. While this bolsters the fight against the Nationalists, it creates friction with Republican government forces who demand centralized command.',
+      descriptionZh: '我们在阿拉贡和加泰罗尼亚扩充了无政府主义民兵。虽然这加强了对抗国民军的战斗，但也与要求中央集权的共和国政府军队产生了摩擦。',
     },
     {
       id: 'revolutionary_discipline',

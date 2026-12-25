@@ -11,8 +11,8 @@ export const economyRevolutionaryWarVictory: GameEvent = {
   condition: () => false,
   title: 'Everything for the Revolution!',
   titleZh: '一切为了革命！',
-  description: 'The conversion took four months and cost the workshops their last pretence of autonomy. A lathe that made door hinges now makes fuse bodies; a committee that used to argue for a week about hours now receives a production figure on Monday and reports on it on Friday. Foreign capital is gone, the family book is universal, and the front has more shells than it had in July.\n\nThe men who collectivized these factories in 1936 are still in them. They are simply no longer the ones deciding what the machines do.',
-  descriptionZh: '转产花了四个月，代价是车间失去了最后一点自治的伪装。一台做门铰链的车床现在做引信体；一个过去会为工时争论一周的委员会，现在周一收到一个产量数字，周五就它汇报。外资没了，口粮本普及了，前线的炮弹比七月时多得多。\n\n1936 年把这些工厂集体化的人还在厂里。他们只是不再是决定机器做什么的人了。',
+  description: 'The conversion took three rounds and cost the workshops their last pretence of autonomy. A lathe that made door hinges now makes fuse bodies; a committee that used to argue for a week about hours now receives a production figure on Monday and reports on it on Friday. Foreign capital is gone, the family book is universal, and the front has more shells than it had in July.\n\nThe men who collectivized these factories in 1936 are still in them. They are simply no longer the ones deciding what the machines do.',
+  descriptionZh: '三轮转产终于完成，代价是车间失去了最后一点自治的伪装。一台做门铰链的车床现在做引信体；一个过去会为工时争论一周的委员会，现在周一收到一个产量数字，周五就它汇报。外资没了，口粮本普及了，前线的炮弹比七月时多得多。\n\n1936 年把这些工厂集体化的人还在厂里。他们只是不再是决定机器做什么的人了。',
   options: [
     {
       text: 'Give the general staff direct authority over collective industry.',

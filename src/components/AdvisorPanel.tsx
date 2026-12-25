@@ -37,17 +37,10 @@ export const AdvisorPanel = () => {
   const factionNames = FACTION_NAMES;
 
   const handleActionClick = ({ action, isAvailable }: AdvisorActionViewModel) => {
-    if (isAvailable) {
-      dispatch({ 
-        type: 'RESOLVE_EVENT', 
-        payload: (s) => {
-          if (s.actionsLeft <= 0 || !action.condition(s)) return {};
-          const newState = action.effect(s);
-          return {
-            ...newState,
-            actionsLeft: s.actionsLeft - 1 // Advisor actions cost 1 AP
-          };
-        }
+    if (selectedAdvisor && isAvailable) {
+      dispatch({
+        type: 'USE_ADVISOR_ACTION',
+        payload: { advisorId: selectedAdvisor.id, actionId: action.id },
       });
       setSelectedAdvisor(null);
     }

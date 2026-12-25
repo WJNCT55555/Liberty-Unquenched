@@ -3,21 +3,37 @@ import { shallowEqual, useGameActions, useGameSelector, useGameSnapshotWhen } fr
 import { Card, CardType, GameEvent } from '../game/types';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
+import { CardBody, getCardPoster } from './CardBody';
 import { EventBoard } from './EventBoard';
 import { EffectPreviewTooltip } from './EffectPreviewTooltip';
 import { isOrganizationEstablished } from '../game/organizations';
+import { getDrawPool, handLimit } from '../game/rules/cardDecks';
+import { REGION_INFO, type RegionId } from '../game/regional/model';
+import { regionalSponsors } from '../game/regional/assistance';
 import {
   areCardViewModelsEqual,
   areEventModalViewModelsEqual,
   selectCardViewModel,
   selectEventModalViewModel,
+  selectRegionalDrawBlock,
 } from '../game/selectors';
 
-/** Each card family keeps one printed border colour: red for action, deep purple for government, ink for the military. */
+/** Each card family has a distinct printed border. */
 const CARD_PRINT_BORDERS: Record<CardType, string> = {
   Action: 'border-print-red',
   Government: 'border-print-purple',
   Military: 'border-print',
+  Regional: 'border-print-regional',
+};
+
+const cardLabelColors = (type: CardType) =>
+  type === 'Regional' ? 'bg-republic-yellow text-ink' : 'bg-ink text-paper';
+
+const DECK_LABELS: Record<CardType, { zh: string; en: string }> = {
+  Action: { zh: '行动', en: 'Action Deck' },
+  Government: { zh: '政府', en: 'Gov Deck' },
+  Military: { zh: '武装', en: 'Mil Deck' },
+  Regional: { zh: '地区', en: 'Regional Deck' },
 };
 
 export const MainArea = () => {
@@ -77,12 +93,13 @@ export const MainArea = () => {
             >
               <div className="flex flex-col items-center gap-12 w-full max-w-7xl">
                 {/* Decks (Top Layer) */}
-                <div className="flex flex-wrap gap-6 md:gap-8 justify-center">
+                <div className="flex flex-wrap gap-4 justify-center w-full max-w-4xl">
                   <DeckView type="Action" onSelectOpen={setSelectedDeckForChoice} />
                   <DeckView type="Government" onSelectOpen={setSelectedDeckForChoice} />
                   {(state.civilWarStatus !== 'not_started' || isOrganizationEstablished(state, 'DC')) && (
                     <DeckView type="Military" onSelectOpen={setSelectedDeckForChoice} />
                   )}
+                  <DeckView type="Regional" onSelectOpen={setSelectedDeckForChoice} />
                 </div>
 
                 {/* Hand (Middle Layer) */}
@@ -91,9 +108,9 @@ export const MainArea = () => {
                     {state.hand.map((card) => (
                       <CardView key={card.id} card={card} />
                     ))}
-                    {/* Empty slots placeholders */}
-                    {Array.from({ length: (state.difficulty === 'hard' ? 3 : 4) - state.hand.length }).map((_, i) => (
-                      <div key={`empty-${i}`} className="border-2 border-dashed border-ink opacity-20 w-48 aspect-[2/3] flex items-center justify-center">
+                    {/* Reserve the same space as the 9-unit button and 3-unit gap below each card. */}
+                    {Array.from({ length: handLimit(state) - state.hand.length }).map((_, i) => (
+                      <div key={`empty-${i}`} className="border-2 border-dashed border-ink opacity-20 w-48 min-h-72 mb-12 flex items-center justify-center">
                         <span className="font-typewriter text-sm uppercase tracking-widest text-center">
                           {isZh ? '空手牌槽' : 'Empty Slot'}
                         </span>
@@ -236,21 +253,17 @@ const DeckView: React.FC<{ type: CardType; onSelectOpen: (type: CardType) => voi
     difficulty: gameState.difficulty,
     hand: gameState.hand,
     sandboxCardChoiceEnabled: gameState.sandboxCardChoiceEnabled,
+    regionalBlock: type === 'Regional' ? selectRegionalDrawBlock(gameState) : null,
   }), shallowEqual);
   const { dispatch } = useGameActions();
   const isZh = state.language === 'zh';
-  const handLimit = state.difficulty === 'hard' ? 3 : 4;
-  const canDraw = state.hand.length < handLimit;
-  
-  const typeName = isZh 
-    ? (type === 'Action' ? '行动卡牌' : type === 'Government' ? '政府卡牌' : '武装卡牌')
-    : (type === 'Action' ? 'Action Deck' : type === 'Government' ? 'Gov Deck' : 'Mil Deck');
+  const canDraw = state.hand.length < handLimit(state) && !state.regionalBlock;
+  const typeName = isZh ? `${DECK_LABELS[type].zh}卡牌` : DECK_LABELS[type].en;
 
-  // Deck fills stay on the printed palette: red for action, republican purple for
-  // government, black for the military deck.
   const getBgColor = () => {
     if (type === 'Action') return "bg-cnt-red border-ink text-paper";
     if (type === 'Government') return "bg-republic-purple border-republic-purple-dark text-paper";
+    if (type === 'Regional') return "bg-republic-yellow border-ink text-ink";
     return "bg-cnt-black border-ink text-paper";
   };
 
@@ -267,72 +280,94 @@ const DeckView: React.FC<{ type: CardType; onSelectOpen: (type: CardType) => voi
       onClick={handleClick}
       disabled={!canDraw}
       className={cn(
-        "w-48 aspect-[2/3] border-2 flex flex-col items-center justify-center p-4 transition-all relative overflow-hidden",
+        "w-[calc(25%-0.75rem)] min-w-32 max-w-48 aspect-[2/3] border-2 flex flex-col items-center justify-center p-3 transition-all relative overflow-hidden",
         getBgColor(),
-        canDraw ? "hover:-translate-y-2 hover:shadow-xl cursor-pointer" : "opacity-50 cursor-not-allowed"
+        canDraw ? "hover:-translate-y-2 hover:shadow-xl cursor-pointer" : "opacity-70 cursor-not-allowed"
       )}
     >
       <div className="absolute inset-0 opacity-10 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4IiBoZWlnaHQ9IjgiPgo8cmVjdCB3aWR0aD0iOCIgaGVpZ2h0PSI4IiBmaWxsPSIjZmZmIj48L3JlY3Q+CjxwYXRoIGQ9Ik0wIDBMOCA4Wk04IDBMMCA4WiIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjEiPjwvcGF0aD4KPC9zdmc+')]"></div>
       <span className="font-display text-2xl text-center relative z-10 leading-none">{typeName}</span>
-      <span className="font-typewriter text-[10px] mt-4 opacity-80 uppercase tracking-widest relative z-10">
-        {state.sandboxCardChoiceEnabled ? (isZh ? '自选卡牌' : 'Select Card') : (isZh ? '点击抽取' : 'Draw Card')}
+      <span className="font-typewriter text-[11px] mt-4 uppercase tracking-wide relative z-10 text-center">
+        {state.regionalBlock ?? (state.sandboxCardChoiceEnabled ? (isZh ? '自选卡牌' : 'Select Card') : (isZh ? '点击抽取' : 'Draw Card'))}
       </span>
+      {type === 'Regional' && !state.regionalBlock && (
+        <span className="font-serif text-xs mt-2 relative z-10">{isZh ? '全堆共享 5 个月冷却' : '5-month shared cooldown'}</span>
+      )}
     </button>
   );
 };
 
-  const CardView: React.FC<{ card: Card }> = ({ card }) => {
-    const viewModel = useGameSelector(
-      (state) => selectCardViewModel(state, card),
-      areCardViewModelsEqual,
-    );
-    const { dispatch } = useGameActions();
-    const { isZh, isPlayable, typeName, title, description } = viewModel;
-  
-    return (
+const CardView: React.FC<{ card: Card }> = ({ card }) => {
+  const [requestedSponsor, setRequestedSponsor] = React.useState<RegionId>();
+  const viewModel = useGameSelector(
+    (state) => selectCardViewModel(state, card, requestedSponsor),
+    areCardViewModelsEqual,
+  );
+  const { dispatch } = useGameActions();
+  const { isZh, isPlayable, canDiscard, sponsors, sponsor, typeName, title, description } = viewModel;
+  const disabled = !isPlayable && !canDiscard;
+
+  return (
+    <div role="group" aria-label={title} className="flex w-48 flex-col gap-3">
       <motion.div
         whileHover={isPlayable ? { y: -10, rotate: -2 } : {}}
         className={cn(
-          "bg-paper p-6 flex flex-col w-48 aspect-[2/3] relative shadow-lg transition-opacity",
+          "bg-paper p-2.5 flex flex-auto flex-col min-h-72 relative transition-opacity",
           CARD_PRINT_BORDERS[card.type],
-          !isPlayable && "opacity-50 cursor-not-allowed"
+          disabled && !sponsors.length && "opacity-50 cursor-not-allowed"
         )}
       >
-        <div className="flex justify-between items-start mb-4">
-          <span className="font-typewriter text-[10px] uppercase tracking-widest bg-ink text-paper px-2 py-1">
+        <div className="flex items-center justify-between gap-1">
+          <span className={cn('font-typewriter text-[10px] uppercase tracking-widest px-2 py-1', cardLabelColors(card.type))}>
             {typeName}
           </span>
-          <div className="flex flex-col items-end gap-1">
-            <span className="font-display text-xl">{card.cost} AP</span>
+          <div className="flex flex-wrap items-center justify-end gap-x-2 whitespace-nowrap">
+            <span className="font-display text-base">{card.cost} AP</span>
             {card.resourceCost !== undefined && card.resourceCost > 0 && (
-              <span className="font-typewriter text-xs text-yellow-600">{card.resourceCost} {isZh ? '资源' : 'Res'}</span>
+              <span className="font-typewriter text-xs text-yellow-700">{sponsor ? 0 : card.resourceCost} {isZh ? '资源' : 'Res'}</span>
             )}
             {card.armamentCost !== undefined && card.armamentCost > 0 && (
               <span className="font-typewriter text-xs text-gray-600">{card.armamentCost} {isZh ? '军备' : 'Arm'}</span>
             )}
           </div>
         </div>
-        
-        <h4 className="font-display text-2xl uppercase mb-2 leading-tight">
-          {title}
-        </h4>
-        
-        <div className="w-full h-px bg-ink opacity-20 mb-4"></div>
-        
-        <p className="font-serif text-sm flex-1">
-          {description}
-        </p>
-        
-        <button
-          disabled={!isPlayable}
-          onClick={() => dispatch({ type: 'PLAY_CARD', payload: card })}
-          className="mt-4 w-full py-2 border border-ink font-typewriter text-xs uppercase tracking-widest hover:bg-ink hover:text-paper transition-colors disabled:hover:bg-transparent disabled:hover:text-ink"
-        >
-          {isZh ? '打出卡牌' : 'Play Card'}
-        </button>
+
+        <CardBody poster={getCardPoster(card)} title={title} isZh={isZh} description={description} />
+
+        {sponsors.length > 0 && (
+          <label className="mt-3 flex flex-col gap-1 text-xs font-typewriter text-regional-green">
+            {isZh ? '本地工会承办 · 每届一次' : 'Union aid · once per term'}
+            <select
+              className="p-1 w-full border border-regional-green bg-paper"
+              value={sponsor ?? ''}
+              onChange={event => setRequestedSponsor(sponsors.find(id => id === event.target.value))}
+            >
+              <option value="">{isZh ? '自行支付 1 资源' : 'Pay 1 resource'}</option>
+              {sponsors.map(id => (
+                <option key={id} value={id}>{REGION_INFO[id][isZh ? 'zh' : 'en']} −1</option>
+              ))}
+            </select>
+          </label>
+        )}
+        {canDiscard && (
+          <span className="mt-2 font-typewriter text-xs text-cnt-red">
+            {isZh ? '当前没有可执行的方案' : 'No available options'}
+          </span>
+        )}
       </motion.div>
-    );
-  };
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => canDiscard
+          ? dispatch({ type: 'DISCARD_UNAVAILABLE_REGIONAL_CARD', payload: card.id })
+          : dispatch({ type: 'PLAY_CARD', payload: card, sponsor })}
+        className="hand-play-button h-9 w-full shrink-0 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        {canDiscard ? (isZh ? '免费弃牌' : 'Discard for free') : (isZh ? '打出卡牌' : 'Play Card')}
+      </button>
+    </div>
+  );
+};
 
 interface CardSelectorModalProps {
   deckType: CardType;
@@ -344,19 +379,19 @@ const CardSelectorModal: React.FC<CardSelectorModalProps> = ({ deckType, onClose
     language: gameState.language,
     difficulty: gameState.difficulty,
     hand: gameState.hand,
-    actionDeck: gameState.actionDeck,
-    governmentDeck: gameState.governmentDeck,
-    militaryDeck: gameState.militaryDeck,
+    regionalBlock: deckType === 'Regional' ? selectRegionalDrawBlock(gameState) : null,
   }), shallowEqual);
   const { dispatch } = useGameActions();
   const isZh = state.language === 'zh';
   const [search, setSearch] = React.useState('');
   
-  const deck = deckType === 'Action' 
-    ? state.actionDeck 
-    : deckType === 'Government'
-      ? state.governmentDeck 
-      : state.militaryDeck;
+  const deck = useGameSelector(gameState => getDrawPool(gameState, deckType, true).cards, shallowEqual);
+  const playableIds = useGameSelector(gameState => deck
+    .filter(card => gameState.actionsLeft >= card.cost
+      && (gameState.resources >= (card.resourceCost ?? 0) || regionalSponsors(gameState, card).length > 0)
+      && gameState.armaments >= (card.armamentCost ?? 0)
+      && (!card.condition || card.condition(gameState)))
+    .map(card => card.id), shallowEqual);
 
   const filteredCards = deck.filter(c => {
     const title = (isZh && c.titleZh ? c.titleZh : c.title).toLowerCase();
@@ -371,7 +406,7 @@ const CardSelectorModal: React.FC<CardSelectorModalProps> = ({ deckType, onClose
   };
 
   const deckName = isZh
-    ? (deckType === 'Action' ? '行动牌库' : deckType === 'Government' ? '政府牌库' : '武装牌库')
+    ? `${DECK_LABELS[deckType].zh}牌库`
     : `${deckType} Deck`;
 
   return (
@@ -428,10 +463,8 @@ const CardSelectorModal: React.FC<CardSelectorModalProps> = ({ deckType, onClose
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
               {filteredCards.map(card => {
-                const isPlayableNow = state.actionsLeft >= card.cost && 
-                  (card.resourceCost === undefined || state.resources >= card.resourceCost) &&
-                  (card.armamentCost === undefined || state.armaments >= card.armamentCost) &&
-                  (card.condition === undefined || card.condition(state));
+                const isPlayableNow = playableIds.includes(card.id);
+                const poster = getCardPoster(card);
 
                 return (
                   <div
@@ -442,11 +475,11 @@ const CardSelectorModal: React.FC<CardSelectorModalProps> = ({ deckType, onClose
                       state.hand.length >= (state.difficulty === 'hard' ? 3 : 4) && "opacity-75"
                     )}
                   >
-                    <div>
+                    <div className={poster ? "flex flex-1 flex-col" : undefined}>
                       {/* Cost and Type */}
                       <div className="flex justify-between items-center mb-2">
-                        <span className="font-typewriter text-[9px] uppercase tracking-wider bg-ink text-paper px-1 py-0.5">
-                          {isZh ? (card.type === 'Action' ? '行动' : card.type === 'Military' ? '武装' : '政府') : card.type}
+                        <span className={cn('font-typewriter text-[9px] uppercase tracking-wider px-1 py-0.5', cardLabelColors(card.type))}>
+                          {isZh ? DECK_LABELS[card.type].zh : card.type}
                         </span>
                         <div className="text-right flex flex-col font-mono text-[10px]">
                           <span className="font-bold">{card.cost} AP</span>
@@ -461,19 +494,18 @@ const CardSelectorModal: React.FC<CardSelectorModalProps> = ({ deckType, onClose
                         </div>
                       </div>
 
-                      {/* Title */}
-                      <h4 className="font-display text-lg uppercase mb-1 leading-tight border-b border-ink/10 pb-1">
-                        {isZh && card.titleZh ? card.titleZh : card.title}
-                      </h4>
-
-                      {/* Description */}
-                      <p className="font-serif text-[11px] leading-snug text-ink/80 max-h-[100px] overflow-y-auto pl-1">
-                        {isZh && card.descriptionZh ? card.descriptionZh : card.description}
-                      </p>
+                      <CardBody
+                        compact
+                        poster={poster}
+                        title={isZh && card.titleZh ? card.titleZh : card.title}
+                        isZh={isZh}
+                        description={isZh && card.descriptionZh ? card.descriptionZh : card.description}
+                      />
                     </div>
 
                     {/* Choose Button */}
                     <button
+                      disabled={Boolean(state.regionalBlock)}
                       onClick={() => handleSelect(card.id)}
                       className="mt-4 w-full py-1.5 bg-ink text-paper text-center font-typewriter text-[10px] uppercase tracking-widest hover:bg-cnt-red hover:text-paper transition-colors"
                     >

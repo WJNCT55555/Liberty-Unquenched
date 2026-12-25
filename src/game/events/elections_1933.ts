@@ -52,7 +52,7 @@ export const elections1933: GameEvent = {
     && getDueGeneralElectionKind(state) === 'historical_1933',
   title: '1933 General Elections',
   titleZh: '1933年大选',
-  description: 'The first elected coalition has collapsed and President Alcalá-Zamora has dissolved the Cortes. CEDA is mobilizing a united right while the republican left is fragmented. This historical 1933 contest occurs only when the first government crisis actually produced the first presidential dissolution; a stable legislature instead serves its term and votes in 1935.',
-  descriptionZh: '首届民选执政联盟已经瓦解，阿尔卡拉-萨莫拉总统解散了议会。CEDA 正在动员统一的右翼，而共和左翼则陷入分裂。只有第一次政府危机确实引发第一次总统解散时，才会举行这场历史性的1933年大选；如果议会保持稳定，则会完成任期并在1935年举行选举。',
+  description: 'The first elected coalition has collapsed and the Cortes have been dissolved by presidential decree. CEDA is mobilizing a united right while the republican left is fragmented. This historical 1933 contest occurs only when the first government crisis actually produced the first presidential dissolution; a stable legislature instead serves its term and votes in 1935.',
+  descriptionZh: '首届民选执政联盟已经瓦解，总统下令解散了议会。CEDA 正在动员统一的右翼，而共和左翼则陷入分裂。只有第一次政府危机确实引发第一次总统解散时，才会举行这场历史性的1933年大选；如果议会保持稳定，则会完成任期并在1935年举行选举。',
   options: election1933CampaignOptions,
 };

@@ -14,8 +14,12 @@ assert.equal(ids(state1936).has('jons_formation'), false, '1936 must not replay 
 assert.equal(ids(state1936).has('divorce_law_1932'), false, '1936 must not replay the 1932 Divorce Law.');
 assert.equal(ids(state1936).has('economy_free_commune_start'), false, 'The old Free Commune start event must not be forced.');
 assert.equal(ids(state1933).has('divorce_law_1932'), false, '1933 must start with divorce already legalised.');
-assert.equal(state1933.domesticPolicy.womens_rights, 2);
-assert.equal(state1936.domesticPolicy.womens_rights, 2);
+for (const state of [state1931, state1933, state1936]) {
+  assert.equal(state.domesticPolicy.divorce_rights, state === state1931 ? 0 : 1);
+  assert.equal(state.domesticPolicy.abortion_rights, 0);
+  assert.equal(state.domesticPolicy.political_rights, state === state1931 ? 1 : 2);
+  assert.equal('womens_rights' in state.domesticPolicy, false);
+}
 
 assert.equal(
   state1936.journal?.journal_economy_free_commune?.status,

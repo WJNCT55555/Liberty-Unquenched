@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { GameState } from '../game/types';
-import { ShieldAlert, BookOpen, Scaling, Hammer, Sprout, Heart, Baby, Book, X, ArrowLeft, Languages, Users, ShieldCheck, Swords, Crosshair, UserCheck } from 'lucide-react';
+import { ShieldAlert, BookOpen, Scaling, Hammer, Sprout, Heart, Vote, Book, X, ArrowLeft, Languages, Users, ShieldCheck, Swords, Crosshair, UserCheck } from 'lucide-react';
 import { LAW_DEFINITIONS, getPolicyEffectLines, type PolicyCategory, type PolicyDefinition } from '../game/rules/policyDefinitions';
+import { isWomensRightsLaw } from '../game/rules/womensRights';
+import { WomensRightsPanel } from './WomensRightsPanel';
 import {
   getLaborPressureCampaign,
   getLaborPressureResistance,
@@ -18,8 +20,9 @@ const POLICY_ICONS: Record<PolicyDefinition['id'], React.ReactNode> = {
   workplace_safety: <ShieldAlert className="w-5 h-5" />,
   union_status: <Users className="w-5 h-5" />,
   land_law: <Sprout className="w-5 h-5" />,
-  political_rights: <Baby className="w-5 h-5" />,
-  womens_rights: <Users className="w-5 h-5" />,
+  political_rights: <Vote className="w-5 h-5" />,
+  abortion_rights: <Heart className="w-5 h-5" />,
+  divorce_rights: <Users className="w-5 h-5" />,
   religion_policy: <Heart className="w-5 h-5" />,
   education_institutions: <Book className="w-5 h-5" />,
   language_policy: <Languages className="w-5 h-5" />,
@@ -34,7 +37,7 @@ export const POLICIES_DEF: Record<PolicyCategory, PolicyViewDefinition[]> = {
     .filter(policy => policy.category === 'economy')
     .map(policy => ({ ...policy, icon: POLICY_ICONS[policy.id] })),
   society: LAW_DEFINITIONS
-    .filter(policy => policy.category === 'society')
+    .filter(policy => policy.category === 'society' && !isWomensRightsLaw(policy.id))
     .map(policy => ({ ...policy, icon: POLICY_ICONS[policy.id] })),
   security: LAW_DEFINITIONS
     .filter(policy => policy.category === 'security')
@@ -68,7 +71,7 @@ const LawIcon: React.FC<{
     <span className={`law-page__icon text-[#3c3832] ${className}`}>
       {!failed && (
         <img
-          src={`${(import.meta as any).env.BASE_URL || '/'}img/Law/${getLawIconFilename(policyId, level)}`}
+          src={`${import.meta.env?.BASE_URL || '/'}img/Law/${getLawIconFilename(policyId, level)}`}
           alt=""
           decoding="async"
           referrerPolicy="no-referrer"
@@ -108,6 +111,8 @@ interface Props {
 
 export const DomesticPolicyModal: React.FC<Props> = ({ isOpen, onClose, state, isZh }) => {
   const [activePolicy, setActivePolicy] = useState<PolicyViewDefinition | null>(null);
+  const [showWomensRights, setShowWomensRights] = useState(false);
+  const inDetail = activePolicy || showWomensRights;
   const pressure = getLaborPressureCampaign(state);
   const pressureResistance = pressure
     ? getLaborPressureResistance(state, pressure.lawId, pressure.targetLevel)
@@ -128,7 +133,7 @@ export const DomesticPolicyModal: React.FC<Props> = ({ isOpen, onClose, state, i
         key={policy.id}
         type="button"
         onClick={() => setActivePolicy(policy)}
-        className="law-page__card law-page__card--interactive p-3"
+        className="law-page__card law-page__card--interactive law-page__summary p-3"
       >
         <div className="flex gap-3">
           <LawIcon
@@ -136,7 +141,7 @@ export const DomesticPolicyModal: React.FC<Props> = ({ isOpen, onClose, state, i
             policyId={policy.id}
             level={levelValue}
             fallback={policy.icon}
-            className="w-[60px] self-stretch"
+            className="law-page__summary-icon w-[60px] self-stretch"
           />
           <div className="flex min-w-0 flex-1 flex-col">
             <div className="flex items-center justify-between gap-2">
@@ -145,13 +150,13 @@ export const DomesticPolicyModal: React.FC<Props> = ({ isOpen, onClose, state, i
               </span>
               <LawPips levels={policy.levels} current={levelValue} />
             </div>
-            <h4 className="mt-1.5 font-serif text-[17px] font-bold leading-snug text-[#211f1c]">
+            <h4 className="law-page__summary-title mt-1.5 font-serif text-[17px] font-bold leading-snug text-[#211f1c]">
               {isZh ? levelDefinition.name.zh : levelDefinition.name.en}
             </h4>
-            <div className="mt-auto pt-2">
+            <div className="law-page__summary-effect mt-auto pt-2">
               <div className="law-page__hairline" />
               <div
-                className="mt-1.5 flex items-center gap-1.5"
+                className="law-page__summary-line mt-1.5 flex items-center gap-1.5"
                 title={effectLines.join(isZh ? '；' : '; ')}
               >
                 <span className="h-1.5 w-1.5 shrink-0 bg-[#9c7321]" aria-hidden="true" />
@@ -261,10 +266,10 @@ export const DomesticPolicyModal: React.FC<Props> = ({ isOpen, onClose, state, i
         <header className="shrink-0 border-b-[3px] border-double border-[#524c44] bg-[#f0e9da] px-4 py-3 md:px-5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              {activePolicy && (
+              {inDetail && (
                 <button
                   type="button"
-                  onClick={() => setActivePolicy(null)}
+                  onClick={() => activePolicy ? setActivePolicy(null) : setShowWomensRights(false)}
                   className={`flex shrink-0 items-center gap-1.5 border border-[#524c44] bg-[#dcd2bc] px-2.5 py-1.5 text-[11px] font-semibold text-[#211f1c] transition-colors hover:bg-[#d0c3a8] ${focusRing}`}
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
@@ -281,18 +286,21 @@ export const DomesticPolicyModal: React.FC<Props> = ({ isOpen, onClose, state, i
                 />
               )}
               <div className="min-w-0">
-                {activePolicy && (
+                {inDetail && (
                   <div className="font-typewriter text-[8px] uppercase leading-none tracking-[0.24em] text-[#51335c]">
-                    {isZh ? CATEGORY_META[activePolicy.category].zh : CATEGORY_META[activePolicy.category].en}
+                    {activePolicy
+                      ? CATEGORY_META[activePolicy.category][isZh ? 'zh' : 'en']
+                      : (isZh ? '国内政策法案' : 'Domestic Policies')}
                   </div>
                 )}
                 <h2
                   className={`truncate font-serif font-bold leading-tight text-[#211f1c] ${
-                    activePolicy ? 'mt-1 text-[20px] md:text-[24px]' : 'text-[21px] md:text-[26px]'
+                    inDetail ? 'mt-1 text-[20px] md:text-[24px]' : 'text-[21px] md:text-[26px]'
                   }`}
                 >
                   {activePolicy
                     ? (isZh ? activePolicy.name.zh : activePolicy.name.en)
+                    : showWomensRights ? (isZh ? '女性权利' : 'Women’s Rights')
                     : (isZh ? '国内政策法案' : 'Domestic Policies')}
                 </h2>
               </div>
@@ -331,9 +339,14 @@ export const DomesticPolicyModal: React.FC<Props> = ({ isOpen, onClose, state, i
               <div className="mx-auto flex w-full max-w-4xl flex-col gap-2.5">
                 {activePolicy.levels.map(renderLevelCard)}
               </div>
+            ) : showWomensRights ? (
+              <WomensRightsPanel policy={state.domesticPolicy} isZh={isZh} expanded
+                onOpen={() => setActivePolicy(POLICIES_DEF.society.find(p => p.id === 'political_rights')!)} />
             ) : (
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 {categoryOrder.map(renderCategoryPanel)}
+                <WomensRightsPanel policy={state.domesticPolicy} isZh={isZh}
+                  expanded={false} onOpen={() => setShowWomensRights(true)} />
               </div>
             )}
           </div>

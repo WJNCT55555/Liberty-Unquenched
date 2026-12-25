@@ -5,6 +5,7 @@ import { landAndFreedom } from './land_and_freedom';
 import { media } from './media';
 import { mujeresLibresCard } from './mujeres_libres';
 import { prrevsCampaigning } from './prrevs_campaigning';
+import { isPrrevsRouteOpen } from '../rules/prrevs';
 import { adjustCntMilitiaManpower, isOrganizationEstablished, setOrganizationEstablished } from '../organizations';
 
 export const organizationsCard: Card = {
@@ -115,9 +116,9 @@ export const organizationsCard: Card = {
             }] : []),
         ...(isOrganizationEstablished(state, 'FIJL') ? [{
               text: 'Open FIJL Youth',
-              textZh: '进入伊比利亚自由青年联合会',
+              textZh: '进入伊青联',
               subtitle: 'Open the FIJL decisions immediately, bypassing its standalone card cooldown.',
-              subtitleZh: '直接进入伊比利亚自由青年联合会决策，并绕过其独立卡牌冷却。',
+              subtitleZh: '直接进入伊青联决策，并绕过其独立卡牌冷却。',
               effect: (s: GameState) => {
                 const fijlResult = fijlCard.effect(s);
                 return {
@@ -126,7 +127,7 @@ export const organizationsCard: Card = {
                 };
               }
             }] : []),
-        ...(isOrganizationEstablished(state, 'PRRevS') ? [{
+        ...(isPrrevsRouteOpen(state) && isOrganizationEstablished(state, 'PRRevS') ? [{
               text: 'Open PRRevS Electoral Campaign',
               textZh: '进入PRRevS选举宣传',
               subtitle: 'Open the PRRevS electoral campaign decisions immediately, bypassing its campaign cooldown.',
@@ -141,9 +142,9 @@ export const organizationsCard: Card = {
             }] : []),
         ...(!isOrganizationEstablished(state, 'FIJL') ? [{
               text: 'Establish FIJL Youth (-2 Resources)',
-              textZh: '推动自由青年联合会(FIJL)成立 (-2 资源)',
+              textZh: '推动伊青联（FIJL）成立 (-2 资源)',
               subtitle: 'Mobilize the next generation of anarchists. Once established, the independent FIJL action card becomes available.',
-              subtitleZh: '动员下一代无政府主义者，为组织注入新鲜血液。成立后，独立的 FIJL 行动卡牌将可用。',
+              subtitleZh: '动员下一代无政府主义者，为组织注入新鲜血液。成立后，独立的伊青联行动卡牌将可用。',
               condition: (s: GameState) => s.resources >= 2,
               unavailableSubtitle: () => 'Need at least 2 resources.',
               unavailableSubtitleZh: () => '需要至少 2 资源。',

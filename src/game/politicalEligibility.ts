@@ -13,6 +13,18 @@ export const isRepublicanPartyEligible = (state: GameState, party: CoalitionMemb
     && !(state.wartimePowerArrangement && party in WARTIME_PARTY_STATUS);
 };
 
+/** Vacated portfolios pass to independents. A ban on PRRevS does not ban the CNT. */
+export function eligibleMinisters(state: GameState): GameState['ministers'] {
+  let ministers = state.ministers;
+  for (const office of Object.keys(ministers) as (keyof typeof ministers)[]) {
+    const party = ministers[office];
+    if (!party || party === 'Other' || party === 'CNT' || isRepublicanPartyEligible(state, party)) continue;
+    if (ministers === state.ministers) ministers = { ...ministers };
+    ministers[office] = 'Other';
+  }
+  return ministers;
+}
+
 export const isRepublicanPartyPresent = (state: GameState, party: CoalitionMember): boolean => {
   if (!isRepublicanPartyEligible(state, party)) return false;
   if (party === 'CNT_FAI' || party === 'Other') return true;

@@ -2,6 +2,7 @@ import { Card, GameState } from '../types';
 import { adjustFactionDissent } from '../utils';
 import { ECONOMIC_RULES, clampMilitarySpending } from '../rules/economy';
 import { adjustMilitarization } from '../rules/militarization';
+import { hasCoupEnded } from '../rules/republicCrisis';
 
 export const militaryPolicy: Card = {
   id: 'military_policy',
@@ -68,6 +69,9 @@ export const militaryPolicy: Card = {
           {
             text: 'Reassign Disloyal Officers',
             textZh: '分配不忠的军官',
+            condition: s => !hasCoupEnded(s),
+            unavailableSubtitle: () => 'The coup ended when the civil war began.',
+            unavailableSubtitleZh: () => '西班牙内战已爆发，政变进度已关闭。',
             subtitle: 'By reassigning officers suspected of disloyalty to the Republic, we can disrupt rebellion plans and set the coup back substantially, at the cost of the officer corps\' goodwill.',
             subtitleZh: '通过调离被怀疑对共和国不忠的军官，我们可以打乱叛乱部署、使政变进度大幅后退，代价是军官团的好感。',
             effect: (s: GameState): Partial<GameState> => ({

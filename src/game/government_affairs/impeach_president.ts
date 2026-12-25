@@ -1,5 +1,6 @@
 import { Card, GameState } from '../types';
 import { presidentialElectionDecision } from '../events/presidential_election_chain';
+import { canImpeachPresident } from '../rules/electionSchedule';
 import { withCurrentDate } from '../utils';
 
 export const impeachPresident: Card = {
@@ -7,15 +8,12 @@ export const impeachPresident: Card = {
   title: 'Impeach President Alcalá-Zamora',
   titleZh: '弹劾阿尔卡拉-萨莫拉总统',
   type: 'Government',
-  description: 'Under Article 81 of the Constitution of 1931, the newly elected Cortes has the power to examine the second dissolution of parliament decreed by the President. If the assembly finds the dissolution was unjustified, they can vote to impeach and remove him from office.',
-  descriptionZh: '根据1931年宪法第81条，新选出的议会有权审查总统第二次解散议会的决定。如果议会认定第二次解散是不必要的或没有正当理由，则可以通过投票弹劾并罢免总统。由于总统已经两次解散了议会，我们现在可以行使这一宪法权力。',
+  description: 'Under Article 81 of the 1931 Constitution, the newly elected Cortes may review the second dissolution and remove the President if it finds the decree unjustified. The vote becomes available once the new government is formed.',
+  descriptionZh: '根据1931年宪法第81条，新议会有权审查总统第二次解散议会的决定。若认定此次解散缺乏正当理由，议会可投票罢免总统。新议会完成组阁后方可发起表决。',
   cost: 1,
-  condition: (state) => {
-    return state.impeachPresidentAvailable &&
-       !state.isPresidentImpeached &&
-       state.civilWarStatus === 'not_started';
-  },
+  condition: canImpeachPresident,
   effect: (state: GameState) => {
+    if (!canImpeachPresident(state)) return {};
     return {
       currentEvent: {
         id: 'impeach_president_event',
@@ -26,17 +24,19 @@ export const impeachPresident: Card = {
         date: { year: state.year, month: state.month },
         options: [
           {
-            text: 'Vote to Impeach! Remove him from office and elect Manuel Azaña.',
-            textZh: '投票赞成弹劾！将他罢免并推选曼努埃尔·阿萨尼亚。',
+            text: 'Vote to remove the President and call a presidential election.',
+            textZh: '投票赞成罢免总统，启动总统选举。',
             subtitle: 'Alcalá-Zamora is successfully removed. Left parties are ecstatic, but the Right is outraged by what they see as a constitutional coup, driving tension and coup progress higher.',
             subtitleZh: '阿尔卡拉-萨莫拉被成功罢免。左翼各党欣喜若狂，但右翼则对这场被他们视为“温和宪法政变”的罢免感到愤怒，这会导致政治局势急剧紧绷，叛乱准备加速。',
             effect: (s: GameState) => {
+              if (!canImpeachPresident(s)) return {};
               const currentRelations = { ...s.partyRelations };
               currentRelations.PSOE = Math.min(100, (currentRelations.PSOE ?? 0) + 10);
               currentRelations.IR = Math.min(100, (currentRelations.IR ?? 0) + 12);
               currentRelations.AP = Math.max(-100, (currentRelations.AP ?? 0) - 15);
               
               return {
+                impeachPresidentAvailable: false,
                 isPresidentImpeached: true,
                 government: {
                   ...s.government,
@@ -60,6 +60,7 @@ export const impeachPresident: Card = {
             subtitle: 'The impeachment fail to secure the necessary majority. Alcalá-Zamora remains President. This placates the Right and reduces coup tension, but disappoints our radical left allies.',
             subtitleZh: '罢免案未能通过。阿尔卡拉-萨莫拉继续担任总统。这缓和了右翼的情绪，降低了政变风险，但让我们的左翼盟友感到失望。',
             effect: (s: GameState) => {
+              if (!canImpeachPresident(s)) return {};
               const currentRelations = { ...s.partyRelations };
               currentRelations.PSOE = Math.max(-100, (currentRelations.PSOE ?? 0) - 8);
               currentRelations.IR = Math.max(-100, (currentRelations.IR ?? 0) - 8);

@@ -17,14 +17,16 @@ export const ramonFranco: Advisor = {
       titleZh: '拉拢利亚诺将军',
       subtitle: 'Persuade Queipo de Llano to leave the Nationalists and return to the Republic.',
       subtitleZh: '劝说已投向国民军的利亚诺重返共和国。',
-      unavailableSubtitle: (state) => state.queipoStatus !== 'nationalist'
+      unavailableSubtitle: (state) => state.queipoStatus === 'dead' ? 'Queipo de Llano is dead.'
+        : state.queipoStatus !== 'nationalist'
         ? 'Queipo de Llano has not joined the Nationalists.'
         : `${state.advisorActionTimer} months before next advisor action.`,
-      unavailableSubtitleZh: (state) => state.queipoStatus !== 'nationalist'
+      unavailableSubtitleZh: (state) => state.queipoStatus === 'dead' ? '利亚诺将军已故。'
+        : state.queipoStatus !== 'nationalist'
         ? '利亚诺将军尚未加入国民军。'
         : `距离下一次顾问行动还有 ${state.advisorActionTimer} 个月。`,
       condition: (state) => state.queipoStatus === 'nationalist' && state.advisorActionTimer <= 0,
-      effect: (state) => ({
+      effect: (state) => state.queipoStatus !== 'nationalist' ? {} : ({
         queipoStatus: 'republic',
         queipoRamonRecruited: true,
         advisorActionTimer: 6,

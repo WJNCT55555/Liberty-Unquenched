@@ -21,6 +21,8 @@ export const isSpanishCivilWarOngoing = (state: GameState) =>
 export const completeCivilWarSetup = (state: GameState): Partial<GameState> => ({
   activeWar: 'spanish_civil_war',
   civilWarStatus: 'ongoing',
+  coupSystemActive: false,
+  coupProgress: 0,
   civilWarSetupCompletedAt: state.civilWarSetupCompletedAt || { year: state.year, month: state.month },
 });
 

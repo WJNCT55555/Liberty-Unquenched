@@ -1,4 +1,5 @@
-import type { Advisor, Card, CardType, GameState } from '../types';
+import type { Advisor, Card, CardType, GameState, RegionalStatus } from '../types';
+import type { MapRegionId, RegionId } from '../regional/model';
 import type { ArmedEntityId } from '../../map/types_map';
 
 /** All user and engine commands accepted by the game store. */
@@ -6,14 +7,16 @@ export type GameAction =
   | { type: 'START_GAME'; payload: { scenario: '1931' | '1933' | '1936'; difficulty: 'easy' | 'normal' | 'hard' | 'historical' | 'sandbox' } }
   | { type: 'RETURN_TO_START' }
   | { type: 'NEXT_PHASE' }
-  | { type: 'PLAY_CARD'; payload: Card }
+  | { type: 'PLAY_CARD'; payload: Card; sponsor?: RegionId }
   | { type: 'RESOLVE_EVENT'; payload: (state: GameState) => Partial<GameState> }
   | { type: 'DISMISS_SUPER_EVENT' }
   | { type: 'SELECT_EVENT'; payload: { eventId: string } }
+  | { type: 'USE_ADVISOR_ACTION'; payload: { advisorId: string; actionId: string } }
   | { type: 'ADD_ADVISOR'; payload: { advisor: Advisor; slotIndex: number } }
   | { type: 'REMOVE_ADVISOR'; payload: { slotIndex: number } }
   | { type: 'DRAW_CARD'; payload: CardType }
   | { type: 'DRAW_SPECIFIC_CARD'; payload: { cardId: string; deckType: CardType } }
+  | { type: 'DISCARD_UNAVAILABLE_REGIONAL_CARD'; payload: string }
   | { type: 'CHECK_EVENT' }
   | { type: 'SET_LANGUAGE'; payload: 'en' | 'zh' }
   | { type: 'LOAD_STATE'; payload: GameState }
@@ -24,7 +27,7 @@ export type GameAction =
   | { type: 'BUY_RESOURCES_URGENT' }
   | { type: 'DEBUG_TRIGGER_ENDING'; payload: string }
   | { type: 'SANDBOX_EDIT'; payload: Partial<GameState> }
-  | { type: 'SET_REGIONAL_STATUS'; payload: { region: 'andalusia' | 'catalonia' | 'basque' | 'galicia' | 'asturias'; status: 'direct' | 'autonomy' | 'independent' } }
+  | { type: 'SET_REGIONAL_STATUS'; payload: { region: MapRegionId; status: RegionalStatus } }
   | { type: 'TOGGLE_MAP_VIEW' }
   | { type: 'END_MAP_PLAYER_TURN' }
   | { type: 'SELECT_MAP_PROVINCE'; payload: string | null }

@@ -1,6 +1,7 @@
 import type { GameState } from './types';
 import { ENDINGS } from './endings';
 import { LAW_LEVEL_LIMITS } from './lawStances';
+import { hasFullWomensRights } from './rules/womensRights';
 import { isOrganizationEstablished } from './organizations';
 import { getOverallFactionDissent } from './utils/factionEffects';
 
@@ -57,12 +58,12 @@ export const ACHIEVEMENT_CHECKS: AchievementCheck[] = [
   {
     id: 'A_MUJERES',
     test: state => isOrganizationEstablished(state, 'ML')
-      && state.domesticPolicy.womens_rights >= LAW_LEVEL_LIMITS.womens_rights,
+      && hasFullWomensRights(state.domesticPolicy),
   },
   { id: 'A_YOUNG_WORLD', test: state => Boolean(state.internationalBrigadesFormed) },
   {
     id: 'A_CULTURAL_REV',
-    test: state => state.domesticPolicy.womens_rights >= LAW_LEVEL_LIMITS.womens_rights
+    test: state => hasFullWomensRights(state.domesticPolicy)
       && state.domesticPolicy.education_institutions >= LAW_LEVEL_LIMITS.education_institutions
       && (state.ateneos_established || 0) >= 5,
   },

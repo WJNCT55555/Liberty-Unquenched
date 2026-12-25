@@ -8,6 +8,7 @@ import {
 } from '../utils';
 import type { ClassPoliticalForce } from '../utils';
 import { isOrganizationEstablished } from '../organizations';
+import { isPrrevsRouteOpen } from '../rules/prrevs';
 
 const PRREVS_CAMPAIGN_COOLDOWN = 3;
 const PRREVS_CAMPAIGN_RESOURCE_COST = 1;
@@ -55,7 +56,7 @@ export const prrevsCampaigning: Card = {
   cost: 1,
   condition: (state: GameState) => {
     return (
-      !state.treintistasLeft &&
+      isPrrevsRouteOpen(state) &&
       state.factions.Treintistas.influence > 0 &&
       isOrganizationEstablished(state, 'PRRevS') &&
       state.prrevs_campaign_timer <= 0

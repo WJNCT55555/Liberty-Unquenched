@@ -3,6 +3,10 @@ import type { Card, GameEvent, GameState, JournalState, JournalStatus } from '..
 import { MapFaction } from '../src/map/types_map';
 import { PRE_START_STATE, createScenarioState } from '../src/game/scenarios';
 import { advancePhase } from '../src/game/rules/phaseOrchestrator';
+import { gameReducer } from '../src/game/reducers/gameReducer';
+import { serializeGameState, deserializeGameState } from '../src/game/saveGame';
+import { CARD_REGISTRY } from '../src/game/registries/cardRegistry';
+import { INITIAL_ADVISORS } from '../src/game/advisors';
 import { activateJournal } from '../src/game/rules/journalEvents';
 import { getJournalEntryDef, JOURNAL_ENTRIES } from '../src/game/journal';
 import { SCHEDULED_EVENT_REGISTRY } from '../src/game/registries/scheduledEventRegistry';
@@ -191,6 +195,87 @@ for (const def of JOURNAL_ENTRIES) {
   }
 }
 
+// Test the monthly comparison, both ballots and a save made on either side of the vote.
+{
+  const first = 'journal_economy_war_effort';
+  const second = 'journal_economy_revolutionary_war';
+  const debate = 'economy_wartime_route_debate';
+  const status = (s: GameState) => [s.journal[first].status, s.journal[second].status];
+  const results = (s: GameState) => [s.currentEvent, ...s.pendingEvents].flatMap(e =>
+    e && (e.id === debate || /^economy_(war_effort|revolutionary_war)_(victory|conceded)$/.test(e.id)) ? [e.id] : []);
+  const reload = (s: GameState) => gameReducer(s, {
+    type: 'LOAD_STATE',
+    payload: deserializeGameState(JSON.parse(JSON.stringify(serializeGameState(s))), {
+      cards: CARD_REGISTRY, advisors: INITIAL_ADVISORS, events: RESTORABLE_EVENT_REGISTRY,
+    }),
+  });
+  const vote = (s: GameState, option: number) =>
+    gameReducer(s, { type: 'RESOLVE_EVENT', payload: s.currentEvent!.options[option].effect });
+  const monthEnd: GameState = {
+    ...opening1936, ...economyWartimeRouteChoice.options[0].effect(opening1936),
+    phase: 'war', currentEvent: null, superEvent: null, pendingEvents: [],
+    private_bank_seizure: 1, wartime_requisition: 1, wartime_trade_monopoly: 2,
+    foreign_capital_seizure: 3, war_industry_conversion: 3, family_rationing: 1,
+  };
+  const soloA = advancePhase({ ...monthEnd, war_industry_conversion: 2 });
+  const soloB = advancePhase({ ...monthEnd, wartime_trade_monopoly: 1 });
+  const tied = advancePhase(monthEnd);
+  const unfinished = advancePhase({ ...monthEnd, family_rationing: 0 });
+  assert.deepEqual(status(unfinished), ['active', 'active']);
+  assert.deepEqual(results(unfinished), []);
+  assert.deepEqual(status(tied), ['active', 'active']);
+  assert.deepEqual(results(tied), [debate]);
+  assert.equal(tied.stats.republicanAuthority, unfinished.stats.republicanAuthority);
+  assert.deepEqual(tied.factions, unfinished.factions);
+  assert.deepEqual(tied.classes, unfinished.classes);
+  assert.strictEqual(advancePhase(tied), tied);
+  assert(!SCHEDULED_EVENT_REGISTRY.some(e => e.id === debate));
+  const pending = reload(tied);
+  assert.deepEqual(results(pending), [debate]);
+  const selected = gameReducer(pending, { type: 'SELECT_EVENT', payload: { eventId: debate } });
+  assert.equal(selected.currentEvent?.id, debate);
+  assert.strictEqual(advancePhase(selected), selected);
+  const ballot = reload(selected);
+  assert.equal(ballot.currentEvent?.id, debate);
+  assert.equal(ballot.currentEvent.options.length, 2);
+  assert(ballot.eventHistory.triggered.includes(debate) && !ballot.eventHistory.resolved.includes(debate));
+  assert.equal(gameReducer(ballot, { type: 'RESOLVE_EVENT', payload: () => ({}) }).currentEvent?.id, debate);
+
+  for (const [index, soleWinner, winner, loser] of [
+    [0, soloA, 'war_effort', 'revolutionary_war'],
+    [1, soloB, 'revolutionary_war', 'war_effort'],
+  ] as const) {
+    const expected = index === 0 ? ['completed', 'failed'] : ['failed', 'completed'];
+    const pages = [`economy_${winner}_victory`, `economy_${loser}_conceded`];
+    assert.deepEqual(status(soleWinner), expected);
+    assert.deepEqual(results(soleWinner), pages);
+    const decided = vote(ballot, index);
+    assert.deepEqual(status(decided), expected);
+    assert.deepEqual(results(decided), pages);
+    assert.equal(decided.currentEvent?.id, pages[0]);
+    assert(decided.eventHistory.resolved.includes(debate));
+    assert(decided.eventHistory.triggered.includes(pages[0]));
+    assert.equal(decided.stats.republicanAuthority, soleWinner.stats.republicanAuthority);
+    assert.deepEqual(decided.classes, soleWinner.classes);
+    assert.deepEqual(decided.factions, soleWinner.factions);
+    assert.deepEqual(ballot.currentEvent.options[1 - index].effect(decided), {});
+    const duplicate = gameReducer(decided, { type: 'RESOLVE_EVENT', payload: ballot.currentEvent.options[index].effect });
+    assert.equal(duplicate.currentEvent?.id, pages[0]);
+    assert.deepEqual(status(duplicate), expected);
+    const saved = reload(decided);
+    assert.deepEqual(status(saved), expected);
+    assert.deepEqual(results(saved), pages);
+    const afterPolicy = vote(saved, 1);
+    const notice = gameReducer(afterPolicy, { type: 'SELECT_EVENT', payload: { eventId: pages[1] } });
+    assert.equal(notice.currentEvent?.id, pages[1]);
+    const closed = vote(notice, 0);
+    const next = advancePhase({ ...closed, phase: 'war' });
+    assert.deepEqual(status(next), expected);
+    assert.deepEqual(results(next), []);
+  }
+  assert.deepEqual(status(ballot), ['active', 'active'], 'Neither choice may mutate the saved ballot');
+}
+
 // ---- 8. 结果事件与日志的叙事分工：结果事件不得重复发奖 ----
 
 for (const resultEvent of [economySyndicalistVictory, economyWarEffortVictory]) {
@@ -253,7 +338,7 @@ assert.equal(
 );
 assert.equal(fiscalMeasures.condition?.(governmentState({})), true, 'Fiscal instruments need government + finance ministry');
 
-// 工业与商业：五个实质选项各推进一个计数器。
+// 工业与商业的常规选项。战时转产单独验证三轮进度。
 const industryOptions: Array<[string, string]> = [
   ['Nationalize the railways', 'rail_nationalization'],
   ['Take over the coal mines', 'coal_nationalization'],
@@ -306,6 +391,7 @@ assert.equal(
 
 // 战时门槛：外贸垄断与两项农业战时杠杆只在战争期间可选。
 const wartimeOnly: Array<[Card, string]> = [
+  [industryPolicy, 'Emergency war industry conversion'],
   [tradePolicy, 'single state office'],
   [agriculturalPolicy, 'Requisition the harvest'],
   [agriculturalPolicy, 'Issue family ration books'],
@@ -326,6 +412,25 @@ for (const [card, text] of wartimeOnly) {
 // 家庭口粮本配给制：注入的补给必须落在玩家阵营的资源池上。
 const rationOption = findOption(eventFromCard(agriculturalPolicy, governmentState({})), 'Issue family ration books');
 const rationPatch = rationOption.effect(governmentState({ civilWarStatus: 'ongoing' }));
+assert.equal(rationPatch.family_rationing, 1);
+assert.equal(rationPatch.agricultural_policy_timer, 6);
+assert.equal(rationPatch.controlShares, undefined);
+assert.equal(rationOption.condition?.(governmentState({ civilWarStatus: 'ongoing', ...rationPatch })), false);
+let converting = governmentState({ civilWarStatus: 'ongoing', phase: 'action' });
+for (let round = 1; round <= 3; round++) {
+  const before = { ...converting, actionsLeft: 2, industry_policy_timer: 0 };
+  const menu = gameReducer(before, { type: 'PLAY_CARD', payload: industryPolicy });
+  assert.equal(menu.actionsLeft, 1);
+  const option = findOption(menu.currentEvent!, 'Emergency war industry conversion');
+  assert(option.condition?.(menu));
+  converting = gameReducer(menu, { type: 'RESOLVE_EVENT', payload: option.effect });
+  assert.equal(converting.war_industry_conversion, round);
+  assert.equal(converting.industry_policy_timer, 6);
+  assert.equal(converting.currentEvent, null);
+  assert.deepEqual(converting.controlShares, before.controlShares);
+  assert.equal(option.condition?.(converting), round < 3);
+  assert.equal(industryPolicy.condition?.(converting), false);
+}
 const republicanSuppliesBefore = PRE_START_STATE.mapResources[MapFaction.REPUBLICAN].supplies;
 assert.equal(
   rationPatch.mapResources?.[MapFaction.REPUBLICAN].supplies,

@@ -1,9 +1,17 @@
 import type { Advisor, Card, GameEvent, GameState } from './types';
 import { addEasyUndoOption, createEasyConfirmationEvent } from './easyMode';
+import { restoreRegionalPiles } from './rules/cardDecks';
 import { activateCivilWarOrganizations, normalizeOrganizationState } from './organizations';
 import { normalizeUnionShare } from './unions';
 import { updateCoalitions } from './utils/coalition';
 import { migrateSaveState } from './saveMigrations';
+import { restoreCharacterContinuity } from './rules/characterAvailability';
+import { normalizeCoupState } from './rules/republicCrisis';
+import { canImpeachPresident, reconcilePresidentialBallot } from './rules/electionSchedule';
+import { eligibleMinisters } from './politicalEligibility';
+import { demobilizePostwarMilitias } from './rules/armyPools';
+import { removeClosedPrrevsEvents } from './rules/prrevs';
+import { presentPactBeforeCampaign } from './events/electoral_coalition_formations';
 
 export const SAVE_FORMAT = 'cnt-fai-save' as const;
 export const SAVE_FORMAT_VERSION = 2 as const;
@@ -29,6 +37,7 @@ export interface SaveGameSnapshotV2 {
     actionDeck: string[];
     governmentDeck: string[];
     militaryDeck: string[];
+    regionalDeck?: string[];
     discard: string[];
     activeAdvisors: Array<string | null>;
     advisorPool: string[];
@@ -77,6 +86,7 @@ const runtimeStateKeys = new Set<keyof GameState>([
   'actionDeck',
   'governmentDeck',
   'militaryDeck',
+  'regionalDeck',
   'discard',
   'activeAdvisors',
   'advisorPool',
@@ -118,6 +128,7 @@ export const serializeGameState = (state: GameState): SaveGameSnapshot => {
       actionDeck: cardIds(state.actionDeck),
       governmentDeck: cardIds(state.governmentDeck),
       militaryDeck: cardIds(state.militaryDeck),
+      regionalDeck: cardIds(state.regionalDeck),
       discard: cardIds(state.discard),
       activeAdvisors: (state.activeAdvisors || []).map((advisor) => advisor?.id || null),
       advisorPool: (state.advisorPool || []).map((advisor) => advisor.id),
@@ -145,6 +156,7 @@ const cloneForProbe = (state: GameState, currentEvent: GameEvent | null): GameSt
   clone.actionDeck = state.actionDeck;
   clone.governmentDeck = state.governmentDeck;
   clone.militaryDeck = state.militaryDeck;
+  clone.regionalDeck = state.regionalDeck;
   clone.discard = state.discard;
   clone.activeAdvisors = state.activeAdvisors;
   clone.advisorPool = state.advisorPool;
@@ -274,9 +286,13 @@ const restoreEvent = (saved: SerializedGameEvent, definition: GameEvent): GameEv
           throw new Error(`Event "${saved.id}" option ${savedIndex + 1} no longer has a runtime definition.`);
         }
         usedDefinitionOptions.add(definitionIndex);
+        // Old saves display a level increase on these choices. Their effects now
+        // enact individual rights, so use the live bilingual subtitle as well.
+        const refreshRight = definitionIndex === 0 && (saved.id === 'divorce_law_1932' || saved.id === 'health_reform_event');
         return {
           ...definitionOption,
           ...savedOption,
+          ...(refreshRight && { subtitle: definitionOption.subtitle, subtitleZh: definitionOption.subtitleZh }),
           text: savedOption.text as GameEvent['options'][number]['text'] ?? definitionOption.text,
           textZh: savedOption.textZh as GameEvent['options'][number]['textZh'] ?? definitionOption.textZh,
           unavailableSubtitle: definitionOption.unavailableSubtitle,
@@ -323,12 +339,18 @@ export const deserializeGameState = (
   state.governmentDeck = restoreCards(snapshot.runtime.governmentDeck || []);
   state.militaryDeck = restoreCards(snapshot.runtime.militaryDeck || []);
   state.discard = restoreCards(snapshot.runtime.discard || []);
+  Object.assign(state, restoreRegionalPiles(
+    state,
+    snapshot.runtime.regionalDeck && restoreCards(snapshot.runtime.regionalDeck),
+    runtime.cards,
+  ));
   // Saves from before these cards existed have no copy in any card pile.
   const savedCardIds = new Set([
     ...state.hand,
     ...state.actionDeck,
     ...state.governmentDeck,
     ...state.militaryDeck,
+    ...state.regionalDeck,
     ...state.discard,
   ].map((card) => card.id));
   for (const cardId of ['arms_acquisition', 'paseo']) {
@@ -345,12 +367,12 @@ export const deserializeGameState = (
     ? deserializeGameState(snapshot.runtime.easyUndoState, runtime)
     : null;
 
-  // Earlier versions could queue the July 1931 strike after a 1933 cabinet collapse.
-  const isExpiredTelephoneStrike = (event: SerializedGameEvent): boolean => (
-    state.year > 1931 && event.id === 'huelga_telefonica_1931'
-  );
-  const savedPendingEvents = (snapshot.runtime.pendingEvents || []).filter(event => !isExpiredTelephoneStrike(event));
-  const savedCurrentEvent = snapshot.runtime.currentEvent && !isExpiredTelephoneStrike(snapshot.runtime.currentEvent)
+  // Remove invalid old prompts before probing card effects for their runtime definitions.
+  const obsolete = (event: SerializedGameEvent): boolean =>
+    (state.year > 1931 && event.id === 'huelga_telefonica_1931')
+    || (event.id === 'impeach_president_event' && !canImpeachPresident(state));
+  const savedPendingEvents = (snapshot.runtime.pendingEvents || []).filter(event => !obsolete(event));
+  const savedCurrentEvent = snapshot.runtime.currentEvent && !obsolete(snapshot.runtime.currentEvent)
     ? snapshot.runtime.currentEvent
     : null;
   const serializedEvents = [
@@ -369,15 +391,31 @@ export const deserializeGameState = (
 
   state.pendingEvents = savedPendingEvents.map(hydrateEvent);
   state.currentEvent = savedCurrentEvent ? hydrateEvent(savedCurrentEvent) : null;
-  // 工会占比：旧档缺失时按剧本默认值初始化，并保证未成立组织为零、和恒为 100。
-  const normalized = normalizeUnionShare(normalizeOrganizationState(state));
-  const activated = normalized.civilWarStatus !== 'not_started'
-    ? { ...normalized, ...activateCivilWarOrganizations(normalized) }
-    : normalized;
-  return activated.wartimePowerArrangement
-    ? { ...activated, activeCoalitions: updateCoalitions(activated) }
-    : activated;
+  return finalizeLoadedState(state, runtime.events);
 };
+
+/** Both serialized saves and direct LOAD_STATE payloads pass through this repair. */
+export function finalizeLoadedState(state: GameState, events: readonly GameEvent[]): GameState {
+  let next = normalizeCoupState(normalizeOrganizationState(restoreCharacterContinuity(state, events)));
+  if (next.civilWarStatus === 'ongoing') {
+    next = { ...next, ...activateCivilWarOrganizations(next) };
+  } else if (next.postwarSettlement?.military === 'reserve_army') {
+    next = { ...next, ...demobilizePostwarMilitias(next) };
+  }
+  // Some early snapshots predate the cabinet roster.
+  if (next.ministers) next.ministers = eligibleMinisters(next);
+  if (!canImpeachPresident(next)) {
+    next.impeachPresidentAvailable = false;
+    if (next.currentEvent?.id === 'impeach_president_event') next.currentEvent = null;
+    next.pendingEvents = next.pendingEvents.filter(event => event.id !== 'impeach_president_event');
+  }
+  next = removeClosedPrrevsEvents(next);
+  next = presentPactBeforeCampaign(next);
+  next = reconcilePresidentialBallot(next, events);
+  next = normalizeUnionShare(next);
+  if (next.wartimePowerArrangement) next.activeCoalitions = updateCoalitions(next);
+  return next;
+}
 
 const createManualSlots = (): ManualSaveSlot[] => Array.from(
   { length: MANUAL_SAVE_SLOT_COUNT },

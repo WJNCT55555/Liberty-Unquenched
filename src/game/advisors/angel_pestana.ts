@@ -1,6 +1,9 @@
-import { Advisor } from '../types';
+import type { Advisor, GameState } from '../types';
 import { adjustFactionInfluence } from '../utils';
-import { isOrganizationEstablished } from '../organizations';
+import { canPreparePrrevs, isPrrevsRouteOpen } from '../rules/prrevs';
+
+const canAct = (state: GameState) => !state.treintistasLeft && state.advisorActionTimer <= 0;
+const canPrepare = (state: GameState) => canAct(state) && canPreparePrrevs(state);
 
 export const angelPestana: Advisor = {
   id: 'Ángel Pestaña',
@@ -19,7 +22,7 @@ export const angelPestana: Advisor = {
       subtitleZh: '增强与共和左翼的关系，维护共和国权威。',
       unavailableSubtitle: (state) => `${state.advisorActionTimer} months before next advisor action.`,
       unavailableSubtitleZh: (state) => `距离下一次顾问行动还有 ${state.advisorActionTimer} 个月。`,
-      condition: (state) => state.advisorActionTimer <= 0,
+      condition: canAct,
       effect: (state) => {
         return {
           advisorActionTimer: 6,
@@ -45,7 +48,7 @@ export const angelPestana: Advisor = {
       subtitleZh: '扩大温和派的影响力。',
       unavailableSubtitle: (state) => `${state.advisorActionTimer} months before next advisor action.`,
       unavailableSubtitleZh: (state) => `距离下一次顾问行动还有 ${state.advisorActionTimer} 个月。`,
-      condition: (state) => state.advisorActionTimer <= 0,
+      condition: canAct,
       effect: (state) => {
         let newFactions = JSON.parse(JSON.stringify(state.factions));
         newFactions = adjustFactionInfluence(newFactions, 'Treintistas', 5);
@@ -63,10 +66,15 @@ export const angelPestana: Advisor = {
       titleZh: '筹备政党',
       subtitle: 'Lay the groundwork for a syndicalist political party.',
       subtitleZh: '为建立工团主义政党奠定基础。',
-      unavailableSubtitle: (state) => `${state.advisorActionTimer} months before next advisor action.`,
-      unavailableSubtitleZh: (state) => `距离下一次顾问行动还有 ${state.advisorActionTimer} 个月。`,
-      condition: (state) => state.advisorActionTimer <= 0 && !isOrganizationEstablished(state, 'PRRevS'),
+      unavailableSubtitle: (state) => !isPrrevsRouteOpen(state) ? 'The PRRevS project is closed.'
+        : !canPreparePrrevs(state) ? 'The PRRevS has already been founded.'
+        : `${state.advisorActionTimer} months before next advisor action.`,
+      unavailableSubtitleZh: (state) => !isPrrevsRouteOpen(state) ? 'PRRevS 建党路线已关闭。'
+        : !canPreparePrrevs(state) ? 'PRRevS 已经成立。'
+        : `距离下一次顾问行动还有 ${state.advisorActionTimer} 个月。`,
+      condition: canPrepare,
       effect: (state) => {
+        if (!canPrepare(state)) return {};
         let newFactions = JSON.parse(JSON.stringify(state.factions));
         newFactions = adjustFactionInfluence(newFactions, 'Treintistas', 2);
         return {

@@ -11,7 +11,8 @@ const olimpiadaMeta = {
 /** Both nodes share the organising committee called in March 1936 by the Generalitat. */
 const gamesWereOrganised = (state: GameState) => {
   return state.rulingCoalition === 'popular_front'
-    && state.regionalStatuses?.catalonia === 'autonomy';
+    && state.regionalStatuses?.catalonia === 'autonomy'
+    && !state.regions?.catalonia.suspended;
 };
 
 /**

@@ -133,6 +133,28 @@ export const generalElectionCampaignOptions: GameEvent['options'] = [
   },
 ];
 
+export const hasPopularFront = (state: GameState) =>
+  state.activeCoalitions.some(c => c.activeId === 'popular_front');
+
+export const opposePopularFront: GameEvent['options'][number] = {
+  text: 'Publicly oppose the Popular Front and call for a boycott.',
+  textZh: '公开反对人民阵线，号召抵制选举。',
+  subtitle: 'Withhold CNT votes. Faísta and Purista dissent each fall by 5. Relations with PSOE and the Republican Left each fall by 5.',
+  subtitleZh: 'CNT 选民不投票。无政府主义者和纯粹派的异议各降低 5 点，与社会党和共和左翼的关系各降低 5 点。',
+  condition: hasPopularFront,
+  unavailableSubtitle: () => 'There is no Popular Front contesting this election.',
+  unavailableSubtitleZh: () => '本次大选没有人民阵线参选。',
+  effect: state => hasPopularFront(state) ? queueElectionResults(state, 'oppose_front', {
+    cntStance: 'oppose',
+    factions: adjustFactionDissents(state.factions, { Faistas: -5, Puristas: -5 }),
+    partyRelations: {
+      ...state.partyRelations,
+      PSOE: Math.max(-100, (state.partyRelations.PSOE ?? 0) - 5),
+      IR: Math.max(-100, (state.partyRelations.IR ?? 0) - 5),
+    },
+  }) : {},
+};
+
 export const generalElectionCampaign: GameEvent = {
   id: 'general_election_campaign',
   meta: generalElectionRootMeta,
@@ -142,7 +164,7 @@ export const generalElectionCampaign: GameEvent = {
   titleZh: (state) => `${state.year}年大选`,
   description: 'The constitutional election date has arrived. Unlike the exceptional elections of 1933 and 1936, this contest follows the political calendar produced by the actual government and crisis history of this campaign. The CNT must choose whether to abstain, support the republican left, or—if the PRRevS exists—contest the election in its own name.',
   descriptionZh: '宪政大选日期已经到来。与1933年和1936年的特殊历史选举不同，本次选举依照本局实际政府任期与危机历史所形成的政治日程举行。CNT 必须决定弃权、支持共和左翼，或者在 PRRevS 已成立时以自己的名义参选。',
-  options: generalElectionCampaignOptions,
+  options: [...generalElectionCampaignOptions, opposePopularFront],
 };
 
 const COALITION_LABELS: Record<CoalitionId, { en: string; zh: string }> = {
@@ -197,7 +219,7 @@ const installElectionGovernment = (
   const requestedStance = cntStanceOverride
     || (coalitionId === 'workers_alliance' || coalitionId === 'prrevs_parliamentary_majority'
       ? 'govern'
-      : isRightGovernment || participation === 'abstain'
+      : isRightGovernment || participation === 'abstain' || participation === 'oppose_front'
         ? 'oppose'
         : 'cooperate');
   const totalSeats = Object.values(outcome.cortes).reduce((sum, seats) => sum + seats, 0);

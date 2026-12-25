@@ -62,6 +62,10 @@ const PARTY_DESCRIPTIONS: Record<Party | 'CNT_FAI', { en: string; zh: string }> 
     en: 'A Catalan left-republican party combining social reform with Catalan national self-government.',
     zh: '结合社会改革与加泰罗尼亚民族自治诉求的左翼共和党。'
   },
+  LC: {
+    en: 'A conservative Catalan party that backs self-government while defending property owners in farm tenancy disputes.',
+    zh: '主张加泰罗尼亚自治的保守政党。在土地租佃纠纷中，它侧重保障业主的产权。'
+  },
   PNV: {
     en: 'A Basque Christian-democratic and nationalist party seeking regional autonomy through constitutional politics.',
     zh: '通过宪政政治争取地区自治的巴斯克基督教民主与民族主义政党。'

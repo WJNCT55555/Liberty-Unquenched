@@ -17,6 +17,7 @@ export { economyFreeCommuneStart } from './free_commune_start';
 export { economyCooperativePath } from './cooperative_path';
 export { economyAfterTheRevolution } from './after_the_revolution';
 export { economyWartimeRouteChoice } from './wartime_route_choice';
+export { economyWartimeRouteDebate } from './wartime_route_debate';
 export { landCollectivizationStart } from './land_collectivization';
 export { landCollectivizationComplete, landCollectivizationAbandoned } from './land_collectivization';
 export { currencyAbolished } from './currency_abolished';

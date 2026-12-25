@@ -61,7 +61,7 @@ export const mergeMilitiaPoolsIntoStateArmy = (
       tanks += pool.tanks;
       changed = true;
     }
-    if (pool.status !== 'integrated') {
+    if (pool.status !== 'integrated' || pool.manpower > 0 || pool.artillery > 0 || pool.tanks > 0) {
       nextPools[entityId] = { ...pool, manpower: 0, artillery: 0, tanks: 0, status: 'integrated' };
       changed = true;
     }
@@ -76,6 +76,18 @@ export const mergeMilitiaPoolsIntoStateArmy = (
     },
   };
 };
+
+const POSTWAR_MILITIAS = ['DC', 'PSOE_MILITIA', 'MAOC', 'FIFTH_REGIMENT', 'POUM_MILITIA'] as const;
+
+/** Shared by the settlement and repair of saves where monthly mobilization ran again. */
+export function demobilizePostwarMilitias(state: GameState): Partial<GameState> {
+  const organizations = { ...state.organizations };
+  for (const id of POSTWAR_MILITIAS) {
+    const current = organizations[id];
+    if (current?.established) organizations[id] = { ...current, status: 'dissolved' };
+  }
+  return { organizations, ...mergeMilitiaPoolsIntoStateArmy(state) };
+}
 
 /**
  * 场上归属 CNT 的民兵单位数——武装民兵日志的完成条件之一。

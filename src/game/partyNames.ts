@@ -19,6 +19,7 @@ export const PARTY_NAMES_MAPPING: Record<Party | 'CNT_FAI', { en: string; zh: st
   DLR: { en: 'DLR (Liberal Republican Right)', zh: '自由共和右翼 (DLR)' },
   PRR: { en: 'PRR (Radical Republican Party)', zh: '激进共和党 (PRR)' },
   ERC: { en: 'ERC (Republican Left of Catalonia)', zh: '加泰罗尼亚共和左翼 (ERC)' },
+  LC: { en: 'LC (Lliga Catalana)', zh: '加泰罗尼亚联盟（Lliga Catalana）' },
   PNV: { en: 'PNV (Basque Nationalist Party)', zh: '巴斯克民族主义党 (PNV)' },
   Other: { en: 'Other Parties / Independents', zh: '其他党派与独立人士' },
   PRRevS: { en: 'PRRevS (Revolutionary Republican Syndicalist Party)', zh: '革命共和工团党 (PRRevS)' }
@@ -40,6 +41,7 @@ export const PARTY_NAMES_SHORT_MAPPING: Record<Party | 'CNT_FAI', { en: string; 
   DLR: { en: 'DLR', zh: 'DLR' },
   PRR: { en: 'PRR', zh: 'PRR' },
   ERC: { en: 'ERC', zh: 'ERC' },
+  LC: { en: 'LC', zh: 'LC' },
   PNV: { en: 'PNV', zh: 'PNV' },
   Other: { en: 'Other', zh: '其他' },
   PRRevS: { en: 'PRRevS', zh: 'PRRevS' }
@@ -53,6 +55,11 @@ export function getPartyName(state: PartyNameState, party: Party | 'CNT_FAI', is
   // support, seats, coalitions and relations keep using the original party key.
   const alias = party === 'CNT_FAI' ? undefined : state.partyAliases?.[party];
   if (alias) return isZh ? (short ? alias.shortZh : alias.zh) : (short ? alias.shortEn : alias.en);
+
+  if (party === 'LC' && (state.year < 1933 || (state.year === 1933 && state.month < 2))) {
+    if (short) return 'Lliga';
+    return isZh ? '地区联盟（Lliga Regionalista）' : 'Lliga Regionalista';
+  }
 
   // Acción Popular reorganizes as CEDA in March 1933 while retaining one AP
   // identity in the underlying party key.

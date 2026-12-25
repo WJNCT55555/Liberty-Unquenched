@@ -1,10 +1,11 @@
 import type { GameState } from '../types';
 import { checkAchievements } from '../achievements';
 import { checkEndings } from '../endings';
+import { eligibleMinisters } from '../politicalEligibility';
 import { normalizeDomesticPolicyLawLevels } from '../lawStances';
 import { normalizeUnionShare } from '../unions';
 import { updateCoalitions, updatePartySupport } from '../utils';
-import { isRepublicCrisisSuspended } from '../rules/republicCrisis';
+import { isRepublicCrisisSuspended, normalizeCoupState } from '../rules/republicCrisis';
 import { applySecurityForcesDerivedState } from '../rules/securityForces';
 import {
   isSpanishCivilWarOngoing,
@@ -43,21 +44,18 @@ export const applyPostReducerPipeline = (
     // `stats.workerControl` was removed in Phase 2. Worker control is now a
     // read-model value derived from `controlShares` in `selectors.ts`, not a
     // persisted stat.
-    if (!newState.wars) {
+    // Never write campaign progress back into the shared scenario template.
+    if (newState.wars?.spanish_civil_war !== newState.civilWarStatus) {
       newState.wars = {
-        spanish_civil_war: 'not_started',
-        asturias_war: 'not_started'
+        asturias_war: newState.wars?.asturias_war ?? 'not_started',
+        spanish_civil_war: newState.civilWarStatus,
       };
     }
     if (newState.civilWarStatus === 'ongoing') {
-      if (newState.wars.spanish_civil_war !== 'ongoing') {
-        newState.wars.spanish_civil_war = 'ongoing';
-      }
       if (!newState.activeWar) {
         newState.activeWar = 'spanish_civil_war';
       }
     } else if (newState.civilWarStatus === 'won' || newState.civilWarStatus === 'lost') {
-      newState.wars.spanish_civil_war = newState.civilWarStatus;
       if (newState.activeWar === 'spanish_civil_war') {
         newState.activeWar = null;
       }
@@ -92,6 +90,9 @@ export const applyPostReducerPipeline = (
     }
     // 工会占比：未成立组织置零、未组织者钳制下限、八项和恒为 100
     newState = normalizeUnionShare(newState);
+    if (newState.ministers && (newState.republicanPartyStatus || newState.wartimePowerArrangement)) {
+      newState.ministers = eligibleMinisters(newState);
+    }
     if (newState.wartimePowerArrangement) {
       newState.activeCoalitions = updateCoalitions(newState);
       const coalition = newState.activeCoalitions.find(item => item.activeId === 'popular_front_wartime');
@@ -129,8 +130,8 @@ export const applyPostReducerPipeline = (
       ));
     }
 
-    // Force coupProgress to 0 if the system is inactive.
-    // 战争期间（危机已引爆）政变机制同样停摆：不再蓄积，也不再结算里程碑。
+    // Card and event effects can still include prewar deltas. Discard them before milestones.
+    newState = normalizeCoupState(newState);
     if (!newState.coupSystemActive) {
       newState.coupProgress = 0;
     } else if (!isRepublicCrisisSuspended(newState)) {
@@ -201,6 +202,7 @@ export const applyPostReducerPipeline = (
       if (newState.coupProgress >= 100 && !newState.coupTriggered100) {
         newState.coupTriggered100 = true;
         newState.superEvent = 'spanish_civil_war';
+        newState = normalizeCoupState(newState);
       }
     }
   }

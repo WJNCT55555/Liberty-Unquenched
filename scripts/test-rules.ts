@@ -467,18 +467,19 @@ const policyState = stateWith({
   budget: 12,
   public_debt: 500,
   military_spending: 15,
-  domesticPolicy: { womens_rights: 4, land_law: 1 },
+  domesticPolicy: { abortion_rights: 1, divorce_rights: 1, land_law: 1 },
 });
 const before = {
   budget: policyState.budget,
   debt: policyState.public_debt,
-  women: policyState.domesticPolicy.womens_rights,
+  abortion: policyState.domesticPolicy.abortion_rights,
+  divorce: policyState.domesticPolicy.divorce_rights,
 };
 const economy = calculateMonthlyEconomy(policyState);
-assert(economy.expenditure.womensRights === 0.3, 'Economy calculator must include women’s rights expenditure');
+assert(economy.expenditure.womensRights === 0.15, 'Economy calculator must include women’s rights expenditure');
 assert(economy.expenditure.landCompensation === 0.4, 'Land compensation should be charged when reform is funded');
 assert(economy.expenditure.total > economy.expenditure.civilAdministration, 'Total expenditure should include all policy items');
-assert(policyState.budget === before.budget && policyState.public_debt === before.debt && policyState.domesticPolicy.womens_rights === before.women, 'Economy calculator must not mutate state');
+assert(policyState.budget === before.budget && policyState.public_debt === before.debt && policyState.domesticPolicy.abortion_rights === before.abortion && policyState.domesticPolicy.divorce_rights === before.divorce, 'Economy calculator must not mutate state');
 const wartimeEconomy = calculateMonthlyEconomy(stateWith({ ...policyState, civilWarStatus: 'ongoing' }));
 assert(wartimeEconomy.revenue.tariff < economy.revenue.tariff, 'Civil-war tariff base should be lower');
 assert(wartimeEconomy.expenditure.military > economy.expenditure.military, 'Civil-war military expenditure should be higher');
@@ -857,7 +858,7 @@ const repeatedNoticeState = {
 };
 assert(checkCoalitionDissolve(repeatedNoticeState).pendingEvents[0]?.id === 'coalition_dissolved_provisional_government', 'A coalition end event must remain repeatable after a later re-formation');
 
-assert(LAW_DEFINITIONS.length === 14, 'Every domestic law must have one central definition');
+assert(LAW_DEFINITIONS.length === 15, 'Every domestic law must have one central definition');
 assert(LAW_DEFINITIONS.every(definition => definition.levels.every(level => level.name.en && level.name.zh && level.description.en && level.description.zh && level.effect.en && level.effect.zh)), 'Law levels must carry bilingual text');
 assert(getBaselineLawStanceScore('CNT_FAI', 'land_law', 2) === 6, 'Law stance scores must come from policy level definitions');
 const educationPreview = getPolicyEffectLines('education_institutions', 2, stateWith({ ateneos_established: 0 }), true);

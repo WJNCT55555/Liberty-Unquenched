@@ -10,6 +10,7 @@ import { DomesticPoliticsModal } from './DomesticPoliticsModal';
 import { DomesticPolicyModal } from './DomesticPolicyModal';
 import { LawStanceModal } from './LawStanceModal';
 import { PartiesOrganizationsModal } from './PartiesOrganizationsModal';
+import { RegionalModal } from './RegionalModal';
 import { SaveManagerModal } from './SaveManagerModal';
 import {
   areDomesticPolicyModalStatesEqual,
@@ -39,6 +40,7 @@ export const TopBar = () => {
   const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
   const [isLawStanceModalOpen, setIsLawStanceModalOpen] = useState(false);
   const [isPartiesModalOpen, setIsPartiesModalOpen] = useState(false);
+  const [isRegionalModalOpen, setIsRegionalModalOpen] = useState(false);
   const [isSaveManagerOpen, setIsSaveManagerOpen] = useState(false);
   const state = useGameSelector(snapshot => ({
     language: snapshot.language,
@@ -158,6 +160,12 @@ export const TopBar = () => {
             isActive={isPartiesModalOpen}
             index="05"
             label={isZh ? '政治力量与组织' : 'FORCES & ORGS'}
+          />
+          <TabButton
+            onClick={() => setIsRegionalModalOpen(true)}
+            isActive={isRegionalModalOpen}
+            index="06"
+            label={isZh ? '地区' : 'REGIONS'}
           />
         </div>
       </nav>
@@ -286,6 +294,7 @@ export const TopBar = () => {
       {isPolicyModalOpen && <PolicyModalLayer onClose={() => setIsPolicyModalOpen(false)} isZh={isZh} />}
       {isLawStanceModalOpen && <LawStanceModalLayer onClose={() => setIsLawStanceModalOpen(false)} isZh={isZh} />}
       {isPartiesModalOpen && <PartiesModalLayer onClose={() => setIsPartiesModalOpen(false)} isZh={isZh} />}
+      {isRegionalModalOpen && <RegionalModal initial="catalonia" close={() => setIsRegionalModalOpen(false)} />}
       <SaveManagerModal
         isOpen={isSaveManagerOpen}
         onClose={() => setIsSaveManagerOpen(false)}

@@ -60,6 +60,7 @@ export const EndingScreen = () => {
     'IR',
     'UR',
     'PNV',
+    'LC',
     'PRR',
     'DLR',
     'AP',

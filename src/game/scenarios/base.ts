@@ -14,6 +14,7 @@
  * complete for every scenario.
  */
 import type { GameState } from '../types';
+import { createRegions, createRegionalStatuses } from '../regional/model';
 import { ECONOMIC_RULES } from '../rules/economy';
 import { CARD_REGISTRY } from '../registries/cardRegistry';
 import { INITIAL_ADVISORS } from '../advisors';
@@ -202,7 +203,8 @@ export const PRE_START_STATE: GameState = {
     min_wage: 0,
     workplace_safety: 0,
     political_rights: 0,
-    womens_rights: 0,
+    abortion_rights: 0,
+    divorce_rights: 0,
     religion_policy: 0,
     education_institutions: 0,
     language_policy: 0,
@@ -327,13 +329,8 @@ export const PRE_START_STATE: GameState = {
   },
   covert_ops_france: 0,
   covert_ops_portugal: 0,
-  regionalStatuses: {
-    andalusia: 'direct',
-    catalonia: 'direct',
-    basque: 'direct',
-    galicia: 'direct',
-    asturias: 'direct',
-  },
+  regions: createRegions('1931'),
+  regionalStatuses: createRegionalStatuses(),
   isGameOver: false,
   ending: null,
   unlockedAchievementsThisRun: [],
@@ -346,9 +343,11 @@ export const PRE_START_STATE: GameState = {
   actionDeck: CARD_REGISTRY.filter(c => c.type === 'Action'),
   governmentDeck: CARD_REGISTRY.filter(c => c.type === 'Government'),
   militaryDeck: CARD_REGISTRY.filter(c => c.type === 'Military'),
+  regionalDeck: CARD_REGISTRY.filter(c => c.type === 'Regional'),
+  regionalCooldown: 0,
   discard: [],
   partySupport: {
-    POUM: 0, PCE: 0, PSOE: 0, PS: 0, ERC: 0, IR: 0, UR: 0, PNV: 0, PRR: 0, DLR: 0, AP: 0, RE: 0, CT: 0, FE: 0, FET: 0, Other: 0, PRRevS: 0
+    POUM: 0, PCE: 0, PSOE: 0, PS: 0, ERC: 0, IR: 0, UR: 0, PNV: 0, PRR: 0, DLR: 0, AP: 0, RE: 0, CT: 0, FE: 0, FET: 0, Other: 0, PRRevS: 0, LC: 0
   },
   lawStanceModifiers: [],
   activeCoalitions: [],
@@ -378,6 +377,8 @@ export const SCENARIO_OWNED_KEYS = [
   'year',
   'month',
   'civilWarStatus',
+  'activeWar',
+  'wars',
   'generalElectionSchedule',
   'government',
   'ministers',

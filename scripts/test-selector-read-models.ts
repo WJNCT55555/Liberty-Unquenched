@@ -14,6 +14,7 @@ import {
   areLawStanceModalStatesEqual,
   arePoliticalModalStatesEqual,
   areRecruitmentPoolViewsEqual,
+  areRegionalModalStatesEqual,
   areSidePanelStatesEqual,
   formatGeneralElectionViewModel,
   selectAdvisorPanelViewModel,
@@ -101,6 +102,11 @@ assert(!areDomesticPolicyModalStatesEqual(baseState, { ...baseState, domesticPol
 assert(areLawStanceModalStatesEqual(baseState, actionOnlyChange));
 assert(!areLawStanceModalStatesEqual(baseState, { ...baseState, lawStanceModifiers: [...baseState.lawStanceModifiers] }));
 assert(areSidePanelStatesEqual(baseState, { ...baseState, resources: baseState.resources + 1 }));
+const regionalChange = { ...baseState, regionalCooldown: 5, regions: { ...baseState.regions } };
+assert(areSidePanelStatesEqual(baseState, regionalChange));
+assert(!areRegionalModalStatesEqual(baseState, regionalChange));
+assert(areRegionalModalStatesEqual(baseState, { ...baseState, regionalCooldown: 5, resources: baseState.resources + 1 }));
+assert(areRegionalModalStatesEqual(baseState, actionOnlyChange));
 assert(!areSidePanelStatesEqual(baseState, { ...baseState, stats: { ...baseState.stats, tension: baseState.stats.tension + 1 } }));
 assert.equal(
   formatGeneralElectionViewModel(selectGeneralElectionViewModel(baseState), true),

@@ -20,7 +20,7 @@ npm run test:missions                           # CI 入口（含随机性可复
 | --- | --- |
 | 开局 | `createScenarioState(scenario, difficulty, 'zh')`（与 `START_GAME` 同源） |
 | 打牌 | `gameReducer(state, { type: 'PLAY_CARD', payload: card })` —— reducer 不要求卡在手牌里，所以路线由策略决定，不由洗牌决定 |
-| 顾问行动 | `RESOLVE_EVENT` + 扣 1 AP（与 `AdvisorPanel` 完全一致） |
+| 顾问行动 | 与 `AdvisorPanel` 一样提交 `USE_ADVISOR_ACTION`，校验通过后扣 1 AP。处理事件期间不可用 |
 | 事件 | `SELECT_EVENT` / `RESOLVE_EVENT`（选项就是 `option.effect`） |
 | 过月 | `NEXT_PHASE` → 月结 / 战争阶段（**注意**：还有待处理事件时 `advancePhase` 会拒绝推进，所以每步之后都要把事件清干净） |
 | 判定 | 成就用 `achievementConditions.ts`（纯函数表）、日志用 `state.journal[id].status`、结局用 `state.ending` |

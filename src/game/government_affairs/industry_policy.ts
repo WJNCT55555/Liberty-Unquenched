@@ -3,7 +3,7 @@ import { adjustClassSupport, adjustFactionDissents, adjustFactionInfluence } fro
 import { applyUnionShareDelta } from '../unions';
 import { changeLaws } from '../rules/lawChange';
 import { isOrganizationEstablished } from '../organizations';
-import { getEconomyCounter } from '../rules/economyReforms';
+import { ECONOMY_REFORM_CAPS, getEconomyCounter } from '../rules/economyReforms';
 import { applyEconomicOption } from '../rules/controlShares';
 
 /**
@@ -193,6 +193,24 @@ const industryPolicyEvent = (state: GameState): GameEvent => ({
           ...applyEconomicOption(s, 'supply_coordination_network', { land: { smallholders: -1, cooperative: 1 }, industry: { smallBusiness: -1, cooperative: 1 } }),
           ...(completed ? applyUnionShareDelta(s, { CNT: 1, other: -1 }) : {}),
           factions,
+          ...concludeIndustryPolicy(s)
+        };
+      }
+    },
+    {
+      text: 'Emergency war industry conversion',
+      textZh: '军工紧急转产改组',
+      subtitle: 'During the civil war, bring another group of workshops under the joint production plan. Conversion +1 (maximum 3). Industry policy returns in 6 months.',
+      subtitleZh: '仅限内战期间。再将一批工厂纳入统一生产计划。转产改组进度 +1（上限 3），工业政策冷却 6 个月。',
+      condition: (s: GameState) => s.civilWarStatus === 'ongoing'
+        && getEconomyCounter(s, 'war_industry_conversion') < ECONOMY_REFORM_CAPS.war_industry_conversion,
+      unavailableSubtitle: (s: GameState) => s.civilWarStatus !== 'ongoing'
+        ? 'Only available during the civil war.' : 'All three rounds of conversion are complete.',
+      unavailableSubtitleZh: (s: GameState) => s.civilWarStatus !== 'ongoing'
+        ? '仅在内战进行中可用。' : '三轮转产改组均已完成。',
+      effect: (s: GameState): Partial<GameState> => {
+        return {
+          ...applyEconomicOption(s, 'war_industry_conversion', {}),
           ...concludeIndustryPolicy(s)
         };
       }

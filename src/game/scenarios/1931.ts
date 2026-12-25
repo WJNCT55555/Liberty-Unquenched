@@ -4,6 +4,7 @@
  * outsider.
  */
 import { INITIAL_CLASSES } from '../parties';
+import { createRegionalStatuses } from '../regional/model';
 import { getDefaultOrganizationState } from '../organizations';
 import { getDefaultUnionShare } from '../unions';
 import type { ScenarioDefinition } from './types';
@@ -70,7 +71,8 @@ export const SCENARIO_1931: ScenarioDefinition = {
     min_wage: 0,
     workplace_safety: 0,
     political_rights: 1,
-    womens_rights: 0,
+    abortion_rights: 0,
+    divorce_rights: 0,
     religion_policy: 0,
     education_institutions: 0,
     language_policy: 0,
@@ -129,13 +131,7 @@ export const SCENARIO_1931: ScenarioDefinition = {
     falange_first_line: 0,
   },
 
-  regionalStatuses: {
-    andalusia: 'direct',
-    catalonia: 'direct',
-    basque: 'direct',
-    galicia: 'direct',
-    asturias: 'direct',
-  },
+  regionalStatuses: createRegionalStatuses(),
 
   superEvent: 'abdication_alfonso',
 };

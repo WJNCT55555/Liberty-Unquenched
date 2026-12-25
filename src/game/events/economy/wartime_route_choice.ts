@@ -7,7 +7,7 @@ import { isWartimeEconomyRouteDue } from '../../rules/wartimeEconomy';
  * 战时经济路线抉择（docs/经济改造方案.md §7.3）。
  *
  * **只有一个选项**，它同时激活两条战时经济日志；此后谁先完成谁把对方判为失败
- * （`journal_economy_war_effort` / `journal_economy_revolutionary_war` 的 checkStatus）。
+ * （同月达标时由全国委员会表决）。
  *
  * 这样设计在叙事上说得通：1936 年 7 月之后，加泰罗尼亚的工厂由委员会管理、阿拉贡的村庄
  * 集体化、马德里还在按共和国法律征税。事件问的不是"选哪条路"（现实中两条路同时长出来），
@@ -25,8 +25,8 @@ export const economyWartimeRouteChoice: GameEvent = {
     {
       text: 'Organize the war economy: unions take distribution, the front takes production.',
       textZh: '把战时经济组织起来：工会管分配，前线管生产',
-      subtitle: 'Both the coordination committees and the militarized production boards are set up at once. The first to deliver absorbs the other.',
-      subtitleZh: '统筹委员会与军事化生产委员会同时成立。谁先做出成绩，谁就吞并另一方。',
+      subtitle: 'Both the coordination committees and the militarized production boards are set up at once. The first to meet its targets wins. If both do so in the same month, the National Committee votes.',
+      subtitleZh: '统筹委员会与军事化生产委员会同时成立。先达标的一方取得主导权。同月达标时，由全国委员会表决。',
       effect: (state: GameState) => {
         // `activateJournal()` 返回的是携带**整份** journal 的补丁，所以两次激活必须串行：
         // 先把第一条写进 state，再在结果上激活第二条；否则后一次 spread 会覆盖前一次

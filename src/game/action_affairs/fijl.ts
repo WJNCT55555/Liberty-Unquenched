@@ -70,13 +70,13 @@ const fijlEvent = (state: GameState): GameEvent => ({
   id: 'fijl_event',
   date: { year: state.year, month: state.month },
   title: 'Federación Ibérica de Juventudes Libertarias',
-  titleZh: '伊比利亚自由青年联合会',
+  titleZh: '伊青联',
   description: FIJL_DESCRIPTION,
   descriptionZh: FIJL_DESCRIPTION_ZH,
   options: [
     {
       text: 'FIJL should become an internal organization of the FAI.',
-      textZh: '伊自青联应该成为FAI的内部组织',
+      textZh: '伊青联应该成为FAI的内部组织',
       subtitle: 'Only a forge for the vanguard can keep the revolutionary flame from being quenched by mediocrity.',
       subtitleZh: '唯有先锋的熔炉，革命的烈焰才不会被庸碌浇熄。',
       effectPreview: preview(joinFaistaOrganization),
@@ -124,7 +124,7 @@ const fijlEvent = (state: GameState): GameEvent => ({
 export const fijlCard: Card = {
   id: 'fijl',
   title: 'Federación Ibérica de Juventudes Libertarias',
-  titleZh: '伊比利亚自由青年联合会',
+  titleZh: '伊青联',
   type: 'Action',
   description: FIJL_DESCRIPTION,
   descriptionZh: FIJL_DESCRIPTION_ZH,

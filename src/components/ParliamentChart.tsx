@@ -14,13 +14,15 @@ interface ParliamentChartProps {
   width?: number;
   height?: number;
   innerRadiusCoef?: number;
+  animate?: boolean;
 }
 
 export const ParliamentChart: React.FC<ParliamentChartProps> = ({
   data,
   width = 500,
   height = 250,
-  innerRadiusCoef = 0.4
+  innerRadiusCoef = 0.4,
+  animate = true
 }) => {
   const svgRef = useRef<SVGSVGElement>(null);
 
@@ -32,8 +34,8 @@ export const ParliamentChart: React.FC<ParliamentChartProps> = ({
 
     const parliamentChart = parliament();
     parliamentChart.width(width).height(height).innerRadiusCoef(innerRadiusCoef);
-    parliamentChart.enter.fromCenter(true).smallToBig(true);
-    parliamentChart.update.animate(true);
+    parliamentChart.enter.fromCenter(animate).smallToBig(animate);
+    parliamentChart.update.animate(animate);
 
     svg.datum(data).call(parliamentChart as any);
 
@@ -43,7 +45,7 @@ export const ParliamentChart: React.FC<ParliamentChartProps> = ({
         .style('fill', party.color);
     });
 
-  }, [data, width, height, innerRadiusCoef]);
+  }, [data, width, height, innerRadiusCoef, animate]);
 
   return (
     <svg 

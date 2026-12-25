@@ -6,6 +6,7 @@ export const SuperEvent: React.FC = () => {
   const state = useGameSelector(snapshot => ({
     superEvent: snapshot.superEvent,
     civilWarStatus: snapshot.civilWarStatus,
+    francoStatus: snapshot.francoStatus,
     language: snapshot.language,
   }), shallowEqual);
   const { dispatch } = useGameActions();
@@ -62,6 +63,10 @@ export const SuperEvent: React.FC = () => {
       titleZh = '国民军的胜利';
       quote = '"En el día de hoy, cautivo y desarmado el Ejército Rojo, han alcanzado las tropas nacionales sus últimos objetivos militares. La guerra ha terminado." - Francisco Franco, 1939';
       quoteZh = '“在今天，随着红军被俘并解除武装，国民军已实现了其最后的军事目标。战争宣告结束。” —— 弗朗西斯科·佛朗哥，1939年';
+      if (state.francoStatus !== 'nationalist') {
+        quote = 'The Republic has fallen. Across Spain, the last Republican broadcasts fall silent.';
+        quoteZh = '共和国陷落。西班牙各地，共和国的广播相继沉寂。';
+      }
       image = 'img/Superevents/nationalist_victory.png';
       buttonText = 'Vae Victis!';
       buttonTextZh = '战败者之哀！';

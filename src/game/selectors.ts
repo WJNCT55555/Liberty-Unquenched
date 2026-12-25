@@ -14,6 +14,10 @@ import {
   isOrganizationActive,
 } from './organizations';
 import { normalizeGeneralElectionSchedule } from './rules/electionSchedule';
+import { getAdvisorActionBlock } from './rules/advisorActions';
+import { canDiscardRegionalCard, canPlayRegionalCard, getDrawPool, handLimit, isRegionalCardAvailable } from './rules/cardDecks';
+import { regionalSponsors } from './regional/assistance';
+import type { RegionId } from './regional/model';
 import {
   ECONOMY_COUNTERS,
   ECONOMY_PUSH_LIMITS,
@@ -275,6 +279,16 @@ export const arePartiesOrganizationsModalStatesEqual = equalStateKeys([
   'year',
 ] as const);
 
+export const selectRegionalModalState = (state: GameState): GameState => state;
+const equalRegionalDetails = equalStateKeys([
+  'language', 'regionalStatuses', 'regions',
+  'activeWar', 'civilWarStatus', 'civilWarChoices', 'civilWarSetupCompletedAt', 'provinces',
+  'domesticPolicy', 'generalElectionSchedule', 'earlyElectionInProgress', 'governmentCrisis',
+  'factions', 'government', 'stats', 'isGameOver', 'superEvent',
+] as const);
+export const areRegionalModalStatesEqual = (a: GameState, b: GameState) =>
+  arePartiesOrganizationsModalStatesEqual(a, b) && equalRegionalDetails(a, b);
+
 /** SidePanel is intentionally broad, but no longer reacts to cards, events, saves, or other unused state. */
 export const selectSidePanelState = (state: GameState): GameState => state;
 export const areSidePanelStatesEqual = equalStateKeys([
@@ -372,7 +386,7 @@ export const selectEventModalViewModel = (state: GameState, event: GameEvent): E
   return {
     isZh,
     title: resolveLocalizedValue(state, title),
-    description: isZh && event.descriptionZh ? event.descriptionZh : event.description,
+    description: resolveLocalizedValue(state, isZh && event.descriptionZh ? event.descriptionZh : event.description),
     hasCustomContent: Boolean(event.renderContent),
     options: event.options.map((option) => {
       const text = isZh && option.textZh ? option.textZh : option.text;
@@ -444,21 +458,47 @@ export const areEventBoardViewModelsEqual = (left: EventBoardViewModel, right: E
 export interface CardViewModel {
   isZh: boolean;
   isPlayable: boolean;
+  canDiscard: boolean;
+  sponsors: RegionId[];
+  sponsor?: RegionId;
   typeName: string;
   title: string;
   description: string;
 }
 
-export const selectCardViewModel = (state: GameState, card: Card): CardViewModel => {
+export const selectRegionalDrawBlock = (state: GameState): string | null => {
+  const zh = state.language === 'zh';
+  const remaining = state.regionalCooldown;
+  if (remaining > 0) {
+    const month = state.month - 1 + remaining;
+    const year = state.year + Math.floor(month / 12);
+    return zh
+      ? `还需 ${remaining} 个月 · ${year} 年 ${month % 12 + 1} 月恢复`
+      : `${remaining} mo. left · Ready ${month % 12 + 1}/${year}`;
+  }
+  if (state.hand.length >= handLimit(state)) return zh ? '手牌已满' : 'Hand full';
+  if (getDrawPool(state, 'Regional').cards.length) return null;
+  if (state.hand.some(card => isRegionalCardAvailable(state, card))) {
+    return zh ? '可办地区牌已在手中' : 'Available regions already in hand';
+  }
+  return zh ? '目前没有可办事务' : 'No regional issues available';
+};
+
+export const selectCardViewModel = (state: GameState, card: Card, requestedSponsor?: RegionId): CardViewModel => {
   const isZh = state.language === 'zh';
+  const sponsors = regionalSponsors(state, card);
+  const sponsor = sponsors.includes(requestedSponsor) ? requestedSponsor : undefined;
   return {
     isZh,
-    isPlayable: state.actionsLeft >= card.cost
-      && (card.resourceCost === undefined || state.resources >= card.resourceCost)
+    sponsors,
+    sponsor,
+    canDiscard: canDiscardRegionalCard(state, card),
+    isPlayable: card.type === 'Regional' ? canPlayRegionalCard(state, card) : state.actionsLeft >= card.cost
+      && (Boolean(sponsor) || card.resourceCost === undefined || state.resources >= card.resourceCost)
       && (card.armamentCost === undefined || state.armaments >= card.armamentCost)
       && (card.condition === undefined || card.condition(state)),
     typeName: isZh
-      ? (card.type === 'Action' ? '行动事务' : card.type === 'Military' ? '武装事务' : '政府事务')
+      ? (card.type === 'Action' ? '行动事务' : card.type === 'Military' ? '武装事务' : card.type === 'Regional' ? '地区事务' : '政府事务')
       : card.type,
     title: isZh && card.titleZh ? card.titleZh : card.title,
     description: isZh && card.descriptionZh ? card.descriptionZh : card.description,
@@ -468,6 +508,10 @@ export const selectCardViewModel = (state: GameState, card: Card): CardViewModel
 export const areCardViewModelsEqual = (left: CardViewModel, right: CardViewModel): boolean => (
   left.isZh === right.isZh
   && left.isPlayable === right.isPlayable
+  && left.canDiscard === right.canDiscard
+  && left.sponsor === right.sponsor
+  && left.sponsors.length === right.sponsors.length
+  && left.sponsors.every((id, index) => id === right.sponsors[index])
   && left.typeName === right.typeName
   && left.title === right.title
   && left.description === right.description
@@ -499,29 +543,28 @@ export const selectAdvisorPanelViewModel = (
 ): AdvisorPanelViewModel => {
   const isZh = state.language === 'zh';
   const selectedAdvisor = state.activeAdvisors.find((advisor) => advisor?.id === selectedAdvisorId) || null;
+  const block = selectedAdvisor && getAdvisorActionBlock(state, selectedAdvisor.id);
+  const reasons = {
+    event: isZh ? '请先处理当前事件' : 'Finish the current event first',
+    phase: isZh ? '仅限行动阶段' : 'Only during the action phase',
+    advisor: isZh ? '顾问已无法任职' : 'Advisor no longer available',
+    points: isZh ? '行动点数不足' : 'Insufficient AP',
+  };
   const toActionViewModel = (action: AdvisorAction): AdvisorActionViewModel => {
     const meetsCondition = action.condition(state);
-    const isAvailable = meetsCondition && state.actionsLeft > 0;
-    return {
-      action,
-      meetsCondition,
-      isAvailable,
-      unavailableReason: isAvailable
-        ? undefined
-        : !meetsCondition
-          ? isZh && action.unavailableSubtitleZh
-            ? action.unavailableSubtitleZh(state)
-            : action.unavailableSubtitle
-              ? action.unavailableSubtitle(state)
-              : isZh ? '前置条件未满足' : 'Prerequisites not met'
-          : isZh ? '行动点数不足' : 'Insufficient AP',
-    };
+    let unavailableReason = block ? reasons[block] : undefined;
+    if (!meetsCondition) {
+      const subtitle = isZh && action.unavailableSubtitleZh ? action.unavailableSubtitleZh : action.unavailableSubtitle;
+      unavailableReason = subtitle?.(state) ?? (isZh ? '前置条件未满足' : 'Prerequisites not met');
+    }
+    return { action, meetsCondition, isAvailable: meetsCondition && !block, unavailableReason };
   };
   return {
     isZh,
     slots: state.activeAdvisors.map((advisor) => ({
       advisor,
-      isAvailable: Boolean(advisor?.actions.some((action) => action.condition(state) && state.actionsLeft > 0)),
+      isAvailable: Boolean(advisor && !getAdvisorActionBlock(state, advisor.id)
+        && advisor.actions.some(action => action.condition(state))),
     })),
     advisorPool: state.advisorPool,
     emptySlot: state.activeAdvisors.findIndex((advisor) => advisor === null),

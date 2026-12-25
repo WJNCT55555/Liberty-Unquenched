@@ -1,7 +1,7 @@
-import type { GameEvent, GameState, OrganizationId } from '../types';
+import type { GameEvent, GameState } from '../types';
 import { isOrganizationEstablished } from '../organizations';
 import { setLawLevel } from '../rules/lawChange';
-import { mergeMilitiaPoolsIntoStateArmy } from '../rules/armyPools';
+import { demobilizePostwarMilitias } from '../rules/armyPools';
 import {
   LEFT_REPUBLICAN_PARTIES, REGIONAL_PARTIES, RIGHT_WING_PARTIES,
   excludeParties, mergePartySupport,
@@ -147,8 +147,8 @@ export const postwarParties: GameEvent = {
   meta: { ...meta, flow: 'inline.node' },
   title: 'The Fate of the Parties',
   titleZh: '各政党的命运',
-  description: 'Outside the Model Prison in Madrid, the People’s Revolutionary Tribunal founded by former CNT justice minister Juan García Oliver is holding the last public trials of war criminals. Bankers who financed the rebels, clerical politicians who served as a “fifth column” in the rear, and Carlist and Falangist officers with workers’ blood on their hands are marched before the dock by armed militia. No one in the Republic objects to rooting out this fascist cancer. But once the courtroom doors close, the real political storm begins. Three years of civil war tested not only the enemy but the fractures inside the Popular Front: what place will the moderate republicans who tried to compromise with the rebels in July 1936, the Basque (PNV) and Catalan (ERC) regionalists who fought Franco while guarding their own property, and the left-wing workers’ parties that faced each other in the May Days have in the new order? And now that the unions have taken over half the social functions of Spain, should the party itself still exist?',
-  descriptionZh: '马德里示范监狱外的广场上，由原 CNT 司法部长胡安·加西亚·奥利弗创立的“人民革命法庭”正在进行最后一批战犯公审。曾为叛军提供资助的银行大亨、在后方充当“第五纵队”的教权派政客、以及手上沾满工农鲜血的卡洛斯派与长枪党军官，正被荷枪实弹的民兵押上审判席。对于彻底铲除这些右翼法西斯毒瘤，整个共和国没有任何人提出异议。然而，当法庭的铁门关闭后，真正的政治风暴才刚刚开始。三年的内战不仅检验了敌我，也暴露了人民阵线内部的裂痕：那些在1936年7月曾企图与叛军妥协的温和共和派、在战争中既抗击佛朗哥又时刻护卫自身私有财产的巴斯克（PNV）与加泰罗尼亚（ERC）地方民族党派、以及在“五月事件”中曾剑拔弩张的各左翼工人政党，在战后的新秩序中应当处于什么位置？甚至，当工会已经接管了半个西班牙的社会职能，“政党”本身是否还应该存在？',
+  description: 'Outside the Model Prison in Madrid, the People’s Revolutionary Tribunal founded by former CNT justice minister Juan García Oliver is holding the last public trials of war criminals. Bankers who financed the rebels, clerical politicians who served as a “fifth column” in the rear, and Carlist and Falangist officers with workers’ blood on their hands are marched before the dock by armed militia. No one in the Republic objects to rooting out this fascist cancer. But once the courtroom doors close, the real political storm begins. Three years of civil war tested not only the enemy but the fractures inside the Popular Front: what place will the moderate republicans who tried to compromise with the rebels in July 1936, the Basque (PNV) and Catalan (ERC) regionalists who fought the Nationalists while guarding their own property, and the left-wing workers’ parties that faced each other in the May Days have in the new order? And now that the unions have taken over half the social functions of Spain, should the party itself still exist?',
+  descriptionZh: '马德里示范监狱外的广场上，由原 CNT 司法部长胡安·加西亚·奥利弗创立的“人民革命法庭”正在进行最后一批战犯公审。曾为叛军提供资助的银行大亨、在后方充当“第五纵队”的教权派政客、以及手上沾满工农鲜血的卡洛斯派与长枪党军官，正被荷枪实弹的民兵押上审判席。对于彻底铲除这些右翼法西斯毒瘤，整个共和国没有任何人提出异议。然而，当法庭的铁门关闭后，真正的政治风暴才刚刚开始。三年的内战不仅检验了敌我，也暴露了人民阵线内部的裂痕：那些在1936年7月曾企图与叛军妥协的温和共和派、在战争中既抗击国民军又时刻护卫自身私有财产的巴斯克（PNV）与加泰罗尼亚（ERC）地方民族党派、以及在“五月事件”中曾剑拔弩张的各左翼工人政党，在战后的新秩序中应当处于什么位置？甚至，当工会已经接管了半个西班牙的社会职能，“政党”本身是否还应该存在？',
   options: [
     {
       text: 'Forge a broad left-democratic front.',
@@ -184,31 +184,21 @@ export const postwarParties: GameEvent = {
   ],
 };
 
-const MILITIA_ORGANIZATIONS: OrganizationId[] = [
-  'DC', 'PSOE_MILITIA', 'MAOC', 'FIFTH_REGIMENT', 'POUM_MILITIA',
-];
-
 export const veteransReturn: GameEvent = {
   id: 'postwar_veterans_return',
   meta: { ...meta, flow: 'inline.leaf' },
   title: 'The Veterans’ Return: Reorganizing the People’s Army, Mixed Brigades and Confederal Militia',
   titleZh: '老兵的归途——人民军、混合旅与邦联民兵的整编',
-  description: 'The platforms of Madrid’s Atocha station are packed. Special trains hiss white steam as they carry thousands of weathered front-line soldiers home. But the mood on the platform is suffocating: on one side stand the Republican People’s Army and the elite Assault Guard in crisp khaki, wearing red stars and rank insignia, under General Staff command; on the other are anarchist veterans who, though they accepted the “26th Division” (the old Durruti Column) and “28th Division” (the old Ascaso Column) during the war, tore off their insignia on the day it ended and put their red-and-black scarves and workers’ overalls back on. In autumn 1936 the CNT swallowed the bitter Militarization Decree to stop Franco’s Army of Africa; countless free fighters bled under regular-army discipline. Now the war is won, and the veterans of the 26th Division and the Iron Column stand outside the Defence Ministry with polished Mausers, demanding the promised dissolution of the standing army and the Assault Guard. The professional officers of the General Staff and the Communist commissars warn bluntly: disbanding the regular army in a Europe ringed by fascism is slow suicide.',
-  descriptionZh: '马德里阿托查火车站的站台上人山人海，专列喷着白色的蒸汽，将成千上万名饱经风霜的前线将士送回后方。但站台上的气氛却微妙得令人窒息：一边是身穿笔挺卡其布军装、佩戴五角红星与军衔领章、由总参谋部统一指挥的共和国人民军与精锐突击卫队；另一边则是虽然在战时接受了“第26师（原杜鲁蒂纵队）”、“第28师（原阿斯卡索纵队）”番号，却在战争结束当天就扯掉军衔、重新换上黑红双色围巾与工人背带裤的无政府主义老兵。1936年秋，为了挡住佛朗哥的非洲军团，CNT 含泪接受了惨痛的《民兵军事化法令》，无数自由战士在正规军的军纪下流血牺牲。如今战争已经赢下，第26师与“铁纵队”的老兵们正手握擦得锃亮的毛瑟步枪围在国防部大楼外高喊口号——他们要求立刻兑现战前承诺，解散常备军与突击卫队；而总参谋部的职业军官与共产党政委则严词警告：在法西斯环伺的欧洲，解散正规军无异于慢性自杀！',
+  description: 'The platforms of Madrid’s Atocha station are packed. Special trains hiss white steam as they carry thousands of weathered front-line soldiers home. But the mood on the platform is suffocating: on one side stand the Republican People’s Army and the elite Assault Guard in crisp khaki, wearing red stars and rank insignia, under General Staff command; on the other are anarchist veterans who, though they accepted the “26th Division” (the old Durruti Column) and “28th Division” (the old Ascaso Column) during the war, tore off their insignia on the day it ended and put their red-and-black scarves and workers’ overalls back on. In autumn 1936 the CNT swallowed the bitter Militarization Decree to stop the Army of Africa; countless free fighters bled under regular-army discipline. Now the war is won, and the veterans of the 26th Division and the Iron Column stand outside the Defence Ministry with polished Mausers, demanding the promised dissolution of the standing army and the Assault Guard. The professional officers of the General Staff and the Communist commissars warn bluntly: disbanding the regular army in a Europe ringed by fascism is slow suicide.',
+  descriptionZh: '马德里阿托查火车站的站台上人山人海，专列喷着白色的蒸汽，将成千上万名饱经风霜的前线将士送回后方。但站台上的气氛却微妙得令人窒息：一边是身穿笔挺卡其布军装、佩戴五角红星与军衔领章、由总参谋部统一指挥的共和国人民军与精锐突击卫队；另一边则是虽然在战时接受了“第26师（原杜鲁蒂纵队）”、“第28师（原阿斯卡索纵队）”番号，却在战争结束当天就扯掉军衔、重新换上黑红双色围巾与工人背带裤的无政府主义老兵。1936年秋，为了挡住国民军的非洲军团，CNT 含泪接受了惨痛的《民兵军事化法令》，无数自由战士在正规军的军纪下流血牺牲。如今战争已经赢下，第26师与“铁纵队”的老兵们正手握擦得锃亮的毛瑟步枪围在国防部大楼外高喊口号——他们要求立刻兑现战前承诺，解散常备军与突击卫队；而总参谋部的职业军官与共产党政委则严词警告：在法西斯环伺的欧洲，解散正规军无异于慢性自杀！',
   options: [{
     text: 'Elegy for the militia!',
     textZh: '民兵的哀歌！',
     subtitle: 'No more barricades — and no more revolution.',
     subtitleZh: '“再无街垒，也再无革命”',
     effect: state => {
-      const organizations = { ...state.organizations };
-      for (const id of MILITIA_ORGANIZATIONS) {
-        const current = organizations[id];
-        if (current?.established) organizations[id] = { ...current, status: 'dissolved' };
-      }
       return {
-        ...mergeMilitiaPoolsIntoStateArmy(state),
-        organizations,
+        ...demobilizePostwarMilitias(state),
         domesticPolicy: {
           ...state.domesticPolicy,
           // The regular army absorbs the militia pools; the militia legality ladder is broken.

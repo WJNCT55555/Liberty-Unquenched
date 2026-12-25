@@ -26,8 +26,8 @@ export const ENDINGS = {
 export const ENDING_DETAILS: Record<string, { title: string; titleZh: string; description: string; descriptionZh: string }> = {
   [ENDINGS.THE_REVOLUTION_BETRAYED]: {
     title: 'The Revolution Betrayed', titleZh: '被背叛的革命',
-    description: 'The Republic has won the war, and the revolution has lost it. With the Nationalists and the Carlists broken, the only enemy left was the movement that had saved the Republic. Madrid demanded the disarmament of the militias, the dissolution of the committees, and the surrender of Barcelona. When the CNT-FAI refused, the Republican army did what Franco’s columns could not: it entered the city and broke the revolution. The men and women who held the barricades in July 1936 are now arrested by the state they defended. Fascism was defeated, and the revolution was betrayed by its own side.',
-    descriptionZh: '共和国赢得了战争，革命却输掉了一切。国民军与卡洛斯派相继崩溃之后，唯一剩下的敌人，是那个曾拯救过共和国的运动。马德里要求解散民兵、撤销委员会、交出巴塞罗那。CNT-FAI 拒绝之后，共和军完成了佛朗哥的纵队没能完成的事：开进城市，击碎革命。1936 年 7 月守在街垒上的那些人，如今被他们曾保卫的国家逮捕。法西斯被击败了，革命却被自己的阵营出卖。',
+    description: 'The Republic has won the war, and the revolution has lost it. With the Nationalists and the Carlists broken, the only enemy left was the movement that had saved the Republic. Madrid demanded the disarmament of the militias, the dissolution of the committees, and the surrender of Barcelona. When the CNT-FAI refused, the Republican army did what the Nationalists could not: it entered the city and broke the revolution. The men and women who held the barricades in July 1936 are now arrested by the state they defended. Fascism was defeated, and the revolution was betrayed by its own side.',
+    descriptionZh: '共和国赢得了战争，革命却输掉了一切。国民军与卡洛斯派相继崩溃之后，唯一剩下的敌人，是那个曾拯救过共和国的运动。马德里要求解散民兵、撤销委员会、交出巴塞罗那。CNT-FAI 拒绝之后，共和军完成了国民军没能完成的事：开进城市，击碎革命。1936 年 7 月守在街垒上的那些人，如今被他们曾保卫的国家逮捕。法西斯被击败了，革命却被自己的阵营出卖。',
   },
   [ENDINGS.LAND_AND_FREEDOM]: {
     title: 'Land and Freedom', titleZh: '土地与自由',
@@ -53,8 +53,8 @@ export const ENDING_DETAILS: Record<string, { title: string; titleZh: string; de
   [ENDINGS.POPULAR_FRONT]: {
     title: 'The Popular Front',
     titleZh: '人民阵线',
-    description: 'The Republic has won the war, but the revolution has been lost. In the name of anti-fascist unity, the CNT-FAI was slowly integrated into the very state apparatus it once swore to destroy. The barricades have been dismantled, the militias regularized, and the collectivized factories returned to their former owners or state bureaucrats. We defeated Franco, but the fruits of our struggle were swallowed by politicians and reformists. The anarchist movement survives, but only as a marginalized shadow within a bourgeois republic.',
-    descriptionZh: '共和国赢得了战争，但革命却失败了。在“反法西斯统一战线”的名义下，CNT-FAI 被缓慢而无情地整合进了它曾经发誓要摧毁的国家机器中。街垒被拆除，民兵被正规化，集体化的工厂被交还给前所有者或国家官僚。我们击败了佛朗哥，但斗争的果实却被政客和改良主义者吞噬。无政府主义运动虽然幸存，但已沦为资产阶级共和国中一个被彻底边缘化的幽灵。'
+    description: 'The Republic has won the war, but the revolution has been lost. In the name of anti-fascist unity, the CNT-FAI was slowly integrated into the very state apparatus it once swore to destroy. The barricades have been dismantled, the militias regularized, and the collectivized factories returned to their former owners or state bureaucrats. We defeated the Nationalists, but the fruits of our struggle were swallowed by politicians and reformists. The anarchist movement survives, but only as a marginalized shadow within a bourgeois republic.',
+    descriptionZh: '共和国赢得了战争，但革命却失败了。在“反法西斯统一战线”的名义下，CNT-FAI 被缓慢而无情地整合进了它曾经发誓要摧毁的国家机器中。街垒被拆除，民兵被正规化，集体化的工厂被交还给前所有者或国家官僚。我们击败了国民军，但斗争的果实却被政客和改良主义者吞噬。无政府主义运动虽然幸存，但已沦为资产阶级共和国中一个被彻底边缘化的幽灵。'
   },
   [ENDINGS.RUSSIAN_SPAIN]: {
     title: 'Russian Spain',
@@ -65,8 +65,8 @@ export const ENDING_DETAILS: Record<string, { title: string; titleZh: string; de
   [ENDINGS.THE_GREAT_PURGE]: {
     title: 'The Great Purge',
     titleZh: '大清洗',
-    description: 'The revolution devours its own children. The PCE\'s influence grew too vast, and the Stalinists struck with ruthless efficiency. Utilizing the state power that the CNT-FAI naively helped legitimize, the secret police launched a sudden and devastating purge. You and the entire anarchist leadership have been arrested, branded as "Trotskyist-Fascist saboteurs" in show trials. The revolution is dead, strangled not by Franco\'s troops, but by the very "allies" we fought alongside. The dream ends in a cold cell.',
-    descriptionZh: '革命吞噬了它自己的孩子。PCE 的势力膨胀到了无法控制的地步，斯大林主义者以冷酷的效率发动了袭击。利用 CNT-FAI 天真地帮助合法化的国家权力，秘密警察发动了一场突然而毁灭性的大清洗。你和整个无政府主义领导层遭到逮捕，在作秀公审中被诬蔑为“托派-法西斯破坏分子”。革命死了，不是被佛朗哥的军队绞杀，而是死在我们曾并肩作战的“盟友”手中。梦想在一间冰冷的牢房中终结。'
+    description: 'The revolution devours its own children. The PCE\'s influence grew too vast, and the Stalinists struck with ruthless efficiency. Utilizing the state power that the CNT-FAI naively helped legitimize, the secret police launched a sudden and devastating purge. You and the entire anarchist leadership have been arrested, branded as "Trotskyist-Fascist saboteurs" in show trials. The revolution died at the hands of the very "allies" we fought alongside. The dream ends in a cold cell.',
+    descriptionZh: '革命吞噬了它自己的孩子。PCE 的势力膨胀到了无法控制的地步，斯大林主义者以冷酷的效率发动了袭击。利用 CNT-FAI 天真地帮助合法化的国家权力，秘密警察发动了一场突然而毁灭性的大清洗。你和整个无政府主义领导层遭到逮捕，在作秀公审中被诬蔑为“托派-法西斯破坏分子”。革命死在我们曾并肩作战的“盟友”手中。梦想在一间冰冷的牢房中终结。'
   },
   [ENDINGS.COUNCIL_REPUBLIC]: {
     title: 'The Republic of Councils', titleZh: '委员会共和国',
@@ -94,8 +94,8 @@ export const ENDING_DETAILS: Record<string, { title: string; titleZh: string; de
   [ENDINGS.WE_HAVE_PASSED]: {
     title: 'We Have Passed (Hemos Pasado)',
     titleZh: '我们已经通过',
-    description: 'The war is over, and the Republic has fallen. Whether the field belongs to Franco’s rebel junta, a divided rebel command, or the Carlists, the result for the revolution is the same. The CNT-FAI is outlawed, its committees are dissolved, and its militants are hunted through every plaza and bullring. The cry of "No Pasarán" has been answered with the fascist boast "Hemos Pasado" (We Have Passed). The light of liberty has been extinguished, and a long, dark, and brutal night descends upon Spain. The revolution is buried in mass graves.',
-    descriptionZh: '战争结束了，共和国倒下了。无论战场属于佛朗哥的叛军军政委员会、彼此分裂的叛军，还是卡洛斯派，革命得到的结果都一样：CNT-FAI 被宣布非法，委员会被解散，其成员在每一座广场与斗牛场遭到追捕。“他们休想通过 (No Pasarán)”的呐喊，被法西斯分子“我们已经通过 (Hemos Pasado)”的狂言彻底粉碎。自由之光已然熄灭，漫长、黑暗且残暴的黑夜降临西班牙。革命，被永远埋葬在了万人坑中。'
+    description: 'The war is over, and the Republic has fallen. Whether the field belongs to a unified rebel junta, a divided rebel command, or the Carlists, the result for the revolution is the same. The CNT-FAI is outlawed, its committees are dissolved, and its militants are hunted through every plaza and bullring. The cry of "No Pasarán" has been answered with the fascist boast "Hemos Pasado" (We Have Passed). The light of liberty has been extinguished, and a long, dark, and brutal night descends upon Spain. The revolution is buried in mass graves.',
+    descriptionZh: '战争结束了，共和国倒下了。无论战场属于统一的叛军军政委员会、彼此分裂的叛军，还是卡洛斯派，革命得到的结果都一样：CNT-FAI 被宣布非法，委员会被解散，其成员在每一座广场与斗牛场遭到追捕。“他们休想通过 (No Pasarán)”的呐喊，被法西斯分子“我们已经通过 (Hemos Pasado)”的狂言彻底粉碎。自由之光已然熄灭，漫长、黑暗且残暴的黑夜降临西班牙。革命，被永远埋葬在了万人坑中。'
   },
   GENERIC_WIN: {
     title: 'A Fragile Peace',

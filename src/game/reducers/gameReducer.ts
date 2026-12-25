@@ -4,13 +4,25 @@ import { createScenarioState } from '../scenarios';
 import { reduceEconomy } from './economyReducer';
 import { reducePolitical } from './politicalReducer';
 import { reduceMap, reduceMapWarAction } from './mapReducer';
-import { reduceEvent } from './eventReducer';
+import { isRegionalCardPrompt, reduceEvent } from './eventReducer';
 import { reduceSave } from './saveReducer';
 import { advancePhase } from '../rules/phaseOrchestrator';
 import { MAP_RUNTIME_HELPERS } from '../rules/mapRuntime';
 import { applyPostReducerPipeline } from './postReducer';
+import { afterRegionalChange, isRegionalEvent } from '../regional/electionEvents';
 
 export const gameReducer = (state: GameState, action: GameAction): GameState => {
+  if (isRegionalEvent(state.currentEvent)) {
+    if (['SELECT_EVENT', 'PLAY_CARD', 'DRAW_CARD', 'DRAW_SPECIFIC_CARD', 'NEXT_PHASE'].includes(action.type)) return state;
+    if (action.type === 'RESOLVE_EVENT') {
+      const choice = state.currentEvent.options.find(option => option.effect === action.payload);
+      if (!choice || (choice.condition && !choice.condition(state))) return state;
+    }
+  }
+  if (isRegionalCardPrompt(state.currentEvent) && (
+    action.type === 'NEXT_PHASE' || action.type === 'SELECT_EVENT' || action.type === 'PLAY_CARD'
+    || action.type === 'DRAW_CARD' || action.type === 'DRAW_SPECIFIC_CARD'
+  )) return state;
   let newState = state;
   const reduceMapWar = (mapState: GameState, mapAction: GameAction) =>
     reduceMapWarAction(mapState, mapAction, MAP_RUNTIME_HELPERS);
@@ -92,12 +104,18 @@ export const gameReducer = (state: GameState, action: GameAction): GameState => 
     case 'RESOLVE_EVENT':
       newState = reduceEvent(state, action) || state;
       break;
+    case 'USE_ADVISOR_ACTION':
+      newState = reduceEvent(state, action) || state;
+      // A stale click must not run the post-action pipeline or advance a story.
+      if (newState === state) return state;
+      break;
     case 'ADD_ADVISOR':
       newState = reduceEvent(state, action) || state;
       break;
     case 'REMOVE_ADVISOR':
       newState = reduceEvent(state, action) || state;
       break;
+    case 'DISCARD_UNAVAILABLE_REGIONAL_CARD':
     case 'DRAW_CARD': {
       newState = reduceEvent(state, action) || state;
       break;
@@ -114,5 +132,8 @@ export const gameReducer = (state: GameState, action: GameAction): GameState => 
       newState = state;
   }
 
+  if (action.type === 'RESOLVE_EVENT' || action.type === 'SET_REGIONAL_STATUS' || action.type === 'SANDBOX_EDIT') {
+    newState = afterRegionalChange(state, newState);
+  }
   return applyPostReducerPipeline(state, newState);
 };

@@ -1,8 +1,9 @@
 import type { GameState, LawId } from '../types';
 import { adjustClassSupport } from '../utils';
 import { LAW_DEFINITION_BY_ID, type PolicyCondition, type PolicyModifier } from './policyDefinitions';
-import { isRepublicCrisisSuspended } from './republicCrisis';
+import { hasCoupEnded, isRepublicCrisisSuspended } from './republicCrisis';
 import { adjustMilitarization, createDefaultMilitarization } from './militarization';
+import { WOMENS_RIGHTS_LAWS } from './womensRights';
 
 export interface MonthlyPolicyEffects {
   stats: GameState['stats'];
@@ -22,13 +23,14 @@ export interface MonthlyPolicyOptions {
 const clampPercent = (value: number) => Math.max(0, Math.min(100, value));
 const roundTo = (value: number, decimals: number): number => Number(value.toFixed(decimals));
 type StatKey = keyof GameState['stats'];
+type StatDeltas = Partial<Record<StatKey, number>>;
 
 const conditionSatisfied = (
   condition: PolicyCondition,
   state: GameState,
   landReformPaused: boolean,
 ): boolean => {
-  if (condition.kind === 'coupActive') return state.coupSystemActive;
+  if (condition.kind === 'coupActive') return state.coupSystemActive && !hasCoupEnded(state);
   if (condition.kind === 'ateneosEstablished') return state.ateneos_established >= (condition.minimum ?? 1);
   if (condition.kind === 'mixedJuryOpposed') return state.domesticPolicy.mixed_jury_cnt_opposed;
   if (condition.kind === 'landReformFunded') return !landReformPaused;
@@ -46,17 +48,16 @@ export const calculateMonthlyPolicyEffects = (
   let domesticPolicy = { ...state.domesticPolicy };
   let militarization = state.militarization ?? createDefaultMilitarization();
   let coupProgress = state.coupProgress;
-  const aggregatedStatDeltas: Partial<Record<StatKey, number>> = {};
 
   const landLawLevel = options.landLawLevel ?? domesticPolicy.land_law;
   const landReformPaused = options.landReformPaused
     ?? (landLawLevel === 1 && (state.budget ?? 12) <= 0);
 
-  const applyModifier = (modifier: PolicyModifier, aggregateStats = false) => {
+  const applyModifier = (modifier: PolicyModifier, aggregatedStatDeltas?: StatDeltas) => {
     if (modifier.conditions?.some(condition => !conditionSatisfied(condition, state, landReformPaused))) return;
 
     if (modifier.kind === 'stat') {
-      if (aggregateStats) {
+      if (aggregatedStatDeltas) {
         aggregatedStatDeltas[modifier.target] = (aggregatedStatDeltas[modifier.target] ?? 0) + modifier.delta;
         return;
       }
@@ -76,7 +77,7 @@ export const calculateMonthlyPolicyEffects = (
       // maintaining a second set of policy-level values.
     } else if (modifier.kind === 'coupProgress') {
       // 法律带来的政变增量与逐月蓄积同属"政变进度机制"，战争期间一并停摆。
-      if (!isRepublicCrisisSuspended(state)) {
+      if (!hasCoupEnded(state) && !isRepublicCrisisSuspended(state)) {
         coupProgress = roundTo(clampPercent(coupProgress + modifier.delta), 2);
       }
     } else if (modifier.kind === 'landProgress') {
@@ -91,17 +92,15 @@ export const calculateMonthlyPolicyEffects = (
     }
   };
 
-  const applyPolicyModifiers = (policyId: LawId, level: number, aggregateStats = false) => {
+  const applyPolicyModifiers = (policyId: LawId, level: number, aggregatedStatDeltas?: StatDeltas) => {
     const levelDefinition = LAW_DEFINITION_BY_ID[policyId].levels.find(item => item.level === level);
-    levelDefinition?.monthlyModifiers?.forEach(modifier => applyModifier(modifier, aggregateStats));
+    levelDefinition?.monthlyModifiers?.forEach(modifier => applyModifier(modifier, aggregatedStatDeltas));
   };
 
-  // Labor laws historically combine their stat deltas before clamping. This
-  // matters at 0/100 boundaries where applying each modifier independently
-  // would discard an opposing modifier (for example +1 followed by -1).
-  applyPolicyModifiers('max_hours_law', domesticPolicy.max_hours_law, true);
-  applyPolicyModifiers('workplace_safety', domesticPolicy.workplace_safety, true);
-  if (Object.keys(aggregatedStatDeltas).length > 0) {
+  // Combine opposing effects within a group before clamping at 0 or 100.
+  const applyPolicyGroup = (...ids: LawId[]) => {
+    const aggregatedStatDeltas: StatDeltas = {};
+    for (const id of ids) applyPolicyModifiers(id, domesticPolicy[id], aggregatedStatDeltas);
     stats = {
       ...stats,
       ...(Object.keys(aggregatedStatDeltas) as StatKey[]).reduce<Partial<GameState['stats']>>((result, target) => {
@@ -110,9 +109,11 @@ export const calculateMonthlyPolicyEffects = (
         return result;
       }, {}),
     };
-  }
+  };
 
-  if (!state.coupSystemActive) {
+  applyPolicyGroup('max_hours_law', 'workplace_safety');
+
+  if (!state.coupSystemActive || hasCoupEnded(state)) {
     coupProgress = 0;
   } else if (!isRepublicCrisisSuspended(state)) {
     const tension = stats.tension !== undefined ? stats.tension : 34;
@@ -131,12 +132,7 @@ export const calculateMonthlyPolicyEffects = (
   applyPolicyModifiers('political_rights', domesticPolicy.political_rights);
   stats = { ...stats, revolutionaryFervor: roundTo(clampPercent(stats.revolutionaryFervor), 2) };
 
-  applyPolicyModifiers('womens_rights', domesticPolicy.womens_rights);
-  stats = {
-    ...stats,
-    revolutionaryFervor: roundTo(clampPercent(stats.revolutionaryFervor), 2),
-    republicanAuthority: roundTo(clampPercent(stats.republicanAuthority), 2),
-  };
+  applyPolicyGroup(...WOMENS_RIGHTS_LAWS);
 
   applyPolicyModifiers('religion_policy', domesticPolicy.religion_policy);
   stats = { ...stats, republicanAuthority: roundTo(clampPercent(stats.republicanAuthority), 2) };

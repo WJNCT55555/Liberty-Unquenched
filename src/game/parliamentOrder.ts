@@ -6,7 +6,7 @@ import type { Party } from './parties';
 // This order must not be used to calculate election results or coalitions.
 export const PARLIAMENT_PARTY_ORDER: readonly Party[] = [
   'POUM', 'PCE', 'PRRevS', 'PSOE', 'PS', 'ERC', 'IR', 'UR',
-  'PNV', 'PRR', 'DLR', 'Other', 'AP', 'RE', 'CT', 'FE',
+  'PNV', 'PRR', 'DLR', 'LC', 'Other', 'AP', 'RE', 'CT', 'FE',
 ];
 
 export function getParliamentSeatEntries(

@@ -12,7 +12,8 @@ export const defenseCommitteeFormation: GameEvent = {
   id: 'defense_committee_formation',
   meta: cntMilitaryMeta,
   condition: (state) => {
-    if (isOrganizationEstablished(state, 'DC')) return false;
+    if (state.organizations?.DC?.status === 'dissolved' || state.postwarSettlement?.completedAt
+      || isOrganizationEstablished(state, 'DC')) return false;
 
     // 新触发条件：当下正处于战争状态（阿斯图里亚斯战争进行中，或内战进行中）
     // ——"没有准备，就没有革命"的教训已经用血换来，防御委员会直接排队成立，

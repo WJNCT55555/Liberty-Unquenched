@@ -1,4 +1,5 @@
 import { getPartyName } from "./partyNames";
+import { hasCoupEnded } from "./rules/republicCrisis";
 import {
   EffectPreviewLine,
   Faction,
@@ -13,6 +14,7 @@ import type { ClassPoliticalForce, ClassSupportAdjustment, FactionInfluenceAdjus
 import { UNION_SHARE_LABELS } from './unions';
 import { MILITARIZATION_GROUP_INFO } from './rules/militarization';
 import { getWorkerControlEquivalent } from './rules/controlShares';
+import { isWomensRightsLaw } from './rules/womensRights';
 import type { ArmyIdentity } from '../map/types_map';
 
 type Labels = { label: string; labelZh: string };
@@ -40,6 +42,7 @@ const TOP_LEVEL_FIELDS: Record<string, FieldConfig> = {
   ateneos_established: { label: 'Ateneos Libertarios', labelZh: '自由雅典学苑' },
   advisorActionTimer: { label: 'Advisor cooldown', labelZh: '顾问冷却', reverseTone: true },
   fundraising_timer: { label: 'Fundraising cooldown', labelZh: '筹款冷却', reverseTone: true },
+  regionalCooldown: { label: 'Shared regional cooldown (months)', labelZh: '地区牌共享冷却（月）', reverseTone: true },
   propaganda_timer: { label: 'Media cooldown', labelZh: '媒体冷却', reverseTone: true },
   propaganda_by_deed_timer: { label: 'Propaganda by the Deed cooldown', labelZh: '以行动宣传冷却', reverseTone: true },
   assassination_success_base: { label: 'Assassination success base', labelZh: '暗杀成功率基准' },
@@ -64,6 +67,7 @@ const TOP_LEVEL_FIELDS: Record<string, FieldConfig> = {
   fiscal_policy_timer: { label: 'Fiscal policy cooldown', labelZh: '财政政策冷却', reverseTone: true },
   aragon_front_timer: { label: 'Aragon cooldown', labelZh: '阿拉贡冷却', reverseTone: true },
   militia_reorg_timer: { label: 'Militia reorganization cooldown', labelZh: '民兵整编冷却', reverseTone: true },
+  arms_acquisition_timer: { label: 'Arms acquisition cooldown', labelZh: '军备获取冷却', reverseTone: true },
   anarchy_tanks_timer: { label: 'Tank program cooldown', labelZh: '坦克项目冷却', reverseTone: true },
   prepare_revolution_timer: { label: 'Revolutionary preparation cooldown', labelZh: '革命准备冷却', reverseTone: true },
   paseo_timer: { label: 'Paseo cooldown', labelZh: '散步冷却', reverseTone: true },
@@ -166,7 +170,8 @@ const DOMESTIC_POLICY_LABELS: Record<keyof GameState['domesticPolicy'], Labels &
   min_wage: { label: 'Minimum wage', labelZh: '最低工资' },
   workplace_safety: { label: 'Workplace safety', labelZh: '工作场所安全' },
   political_rights: { label: 'Political rights', labelZh: '政治权利' },
-  womens_rights: { label: "Women's rights", labelZh: '女性权利' },
+  abortion_rights: { label: 'Abortion rights', labelZh: '堕胎权' },
+  divorce_rights: { label: 'Divorce rights', labelZh: '离婚权' },
   religion_policy: { label: 'Religious policy', labelZh: '宗教政策' },
   education_institutions: { label: 'Education institutions', labelZh: '教育机构' },
   language_policy: { label: 'Language policy', labelZh: '语言政策' },
@@ -213,6 +218,7 @@ const PARTY_LABELS: Record<'CNT_FAI' | Party, Labels> = {
   PSOE: { label: 'PSOE', labelZh: 'PSOE' },
   PS: { label: 'Syndicalist Party', labelZh: '工团党' },
   ERC: { label: 'ERC', labelZh: 'ERC' },
+  LC: { label: 'Lliga', labelZh: '地区联盟 / 加泰罗尼亚联盟' },
   IR: { label: 'AR / IR', labelZh: '共和行动 / 共和左翼' },
   UR: { label: 'PRRS / UR', labelZh: '激进社会共和党 / 共和联盟' },
   PNV: { label: 'PNV', labelZh: 'PNV' },
@@ -318,7 +324,7 @@ export const classSupportPreview = (
   
   let partyNameEn: string = force;
   let partyNameZh: string = force;
-  if (['CNT_FAI', 'POUM', 'PCE', 'PSOE', 'PS', 'ERC', 'IR', 'UR', 'PNV', 'PRR', 'DLR', 'AP', 'RE', 'CT', 'FE', 'PRRevS', 'Other'].includes(force)) {
+  if (['CNT_FAI', 'POUM', 'PCE', 'PSOE', 'PS', 'ERC', 'LC', 'IR', 'UR', 'PNV', 'PRR', 'DLR', 'AP', 'RE', 'CT', 'FE', 'PRRevS', 'Other'].includes(force)) {
     partyNameEn = getPartyName(state, force as any, false, true);
     partyNameZh = getPartyName(state, force as any, true, true);
   }
@@ -415,6 +421,7 @@ const addTopLevelDiffs = (
   const afterRecord = afterPartial as Record<string, unknown>;
 
   Object.keys(TOP_LEVEL_FIELDS).forEach((key) => {
+    if (key === 'coupProgress' && hasCoupEnded(before)) return;
     if (!(key in afterRecord)) return;
     addNumericDelta(lines, TOP_LEVEL_FIELDS[key], beforeRecord[key], afterRecord[key]);
   });
@@ -447,7 +454,14 @@ const addDomesticPolicyDiffs = (
   (Object.keys(DOMESTIC_POLICY_LABELS) as (keyof GameState['domesticPolicy'])[]).forEach((key) => {
     if (!(key in after)) return;
     const labels = DOMESTIC_POLICY_LABELS[key];
-    if (typeof before[key] === 'boolean' || typeof after[key] === 'boolean') {
+    if (isWomensRightsLaw(key)) {
+      const enacted = after[key] === 1;
+      if (enacted !== (before[key] === 1)) lines.push(textPreview(
+        `${labels.label} ${enacted ? 'granted' : 'repealed'}`,
+        `${enacted ? '承认' : '废止'}${labels.labelZh}`,
+        enacted ? 'positive' : 'negative',
+      ));
+    } else if (typeof before[key] === 'boolean' || typeof after[key] === 'boolean') {
       addBooleanChange(lines, labels, before[key], after[key]);
     } else {
       addNumericDelta(lines, labels, before[key], after[key]);

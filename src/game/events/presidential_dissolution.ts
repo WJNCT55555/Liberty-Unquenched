@@ -23,13 +23,12 @@ export const presidentialDissolutionOfCortes: GameEvent = {
       subtitleZh: '总统行使了宪法特权，这让全国的政治局势更加紧绷和动荡。',
       effect: (state) => {
         const nextCount = state.dissolutionCount + 1;
-        const canImpeach = nextCount >= 2;
 
         return {
           governmentCrisis: null,
           earlyElectionInProgress: true,
           dissolutionCount: nextCount,
-          impeachPresidentAvailable: state.impeachPresidentAvailable || canImpeach,
+          impeachPresidentAvailable: false,
         };
       }
     }

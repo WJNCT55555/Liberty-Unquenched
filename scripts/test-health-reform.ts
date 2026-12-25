@@ -3,11 +3,10 @@
  *
  * 覆盖：
  *  1. 触发条件（CNT 参政 + 卫生部长是 CNT + 冷却归零）；
- *  2. 堕胎合法化的**法律门槛链**：女性权利必须正好在 L2「离婚合法化」，
- *     推上去之后落在既有的 L3「女性堕胎权」；
- *  3. 女性权利 L1 → L2 → L3 的完整链条（含 `divorce_law_1932` 事件）；
+ *  2. 独立立法、重复选择保护与原有冷却；
+ *  3. 两种立法顺序、离婚法日期及女性选举权归属；
  *  4. 两条路线的进度、资源与冷却；
- *  5. 结构断言：**至此 12 个部委每一个都有对应的政府卡**（弹劾总统是唯一豁免）。
+ *  5. 12 个部委各有对应的政府卡，另有弹劾总统和委员会方略。
  */
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -19,7 +18,7 @@ import { PRE_START_STATE } from '../src/game/scenarios';
 import type { GameState } from '../src/game/types';
 import { CARD_REGISTRY } from '../src/game/registries/cardRegistry';
 import { CABINET_FIELDS, CABINET_OFFICE_LABELS } from '../src/game/rules/cabinet';
-import { LAW_LEVEL_LIMITS } from '../src/game/lawStances';
+import { constitution1931 } from '../src/game/events/constitution_1931';
 import { healthReform } from '../src/game/government_affairs/health_reform';
 import { divorceLaw1932 } from '../src/game/events/divorce_law_1932';
 import { updateCoalitions } from '../src/game/utils';
@@ -62,38 +61,32 @@ test('卡已注册，触发条件与规格一致', () => {
   assert.equal(healthReform.condition!(withHealthMinister), true);
 });
 
-test('堕胎合法化：女性权利必须正好在 L2，推进后落在既有的 L3「女性堕胎权」', () => {
+test('堕胎权独立生效，已合法化时禁用，重复结算无效果', () => {
   const option = eventOf(withHealthMinister).options[0];
-  const atL1: GameState = {
-    ...withHealthMinister,
-    domesticPolicy: { ...withHealthMinister.domesticPolicy, womens_rights: 1 },
-  };
-  const atL2: GameState = {
-    ...withHealthMinister,
-    domesticPolicy: { ...withHealthMinister.domesticPolicy, womens_rights: 2 },
-  };
-  const atL3: GameState = {
-    ...withHealthMinister,
-    domesticPolicy: { ...withHealthMinister.domesticPolicy, womens_rights: 3 },
-  };
-  assert.equal(option.condition!(atL1), false, 'L1（民事婚姻）时不可推动');
-  assert.equal(option.condition!(atL2), true, 'L2（离婚合法化）时可以推动');
-  assert.equal(option.condition!(atL3), false, '已到 L3 时不该重复推动');
-
-  const after = optionState(atL2, 0);
-  assert.equal(after.domesticPolicy.womens_rights, 3);
-  assert.equal(LAW_LEVEL_LIMITS.womens_rights >= 3, true, 'L3 必须存在于女性权利等级表中');
-  assert.ok(after.domesticPolicy.womens_rights <= LAW_LEVEL_LIMITS.womens_rights);
-  // 不可用时的提示分别覆盖"等级不够"和"已经超过"两种情况
-  assert.ok(option.unavailableSubtitleZh!(atL1).includes('需要女性权利达到 2 级'));
-  assert.ok(option.unavailableSubtitleZh!(atL3).includes('已经超过'));
+  for (const divorce_rights of [0, 1]) {
+    for (const political_rights of [0, 1, 2, 3]) {
+      const start = {
+        ...withHealthMinister,
+        domesticPolicy: { ...withHealthMinister.domesticPolicy, divorce_rights, political_rights },
+      };
+      assert.equal(option.condition!(start), true);
+      const after = optionState(start, 0);
+      assert.equal(after.domesticPolicy.abortion_rights, 1);
+      assert.equal(after.domesticPolicy.divorce_rights, divorce_rights);
+      assert.equal(after.domesticPolicy.political_rights, political_rights);
+      assert.equal(option.condition!(after), false);
+      assert.ok(option.unavailableSubtitleZh!(after).includes('已合法化'));
+      assert.deepEqual(option.effect(after), {});
+      assert.equal(optionState(start, 1).domesticPolicy.abortion_rights, 0);
+    }
+  }
 });
 
 test('两条路线：堕胎合法化（进度 +3、冷却 8、不花资源）与保持现状（进度不变、冷却 6）', () => {
   const start: GameState = {
     ...withHealthMinister,
     resources: 3,
-    domesticPolicy: { ...withHealthMinister.domesticPolicy, womens_rights: 2, health_reform_progress: 40 },
+    domesticPolicy: { ...withHealthMinister.domesticPolicy, health_reform_progress: 40 },
   };
   const abortion = optionState(start, 0);
   const hold = optionState(start, 1);
@@ -130,12 +123,12 @@ test('保持现状的代价：工人与知识分子支持下降、官僚化与�
 test('进度封顶 100，缺失字段按 0 处理（旧存档兼容）', () => {
   const nearly: GameState = {
     ...withHealthMinister,
-    domesticPolicy: { ...withHealthMinister.domesticPolicy, womens_rights: 2, health_reform_progress: 99 },
+    domesticPolicy: { ...withHealthMinister.domesticPolicy, health_reform_progress: 99 },
   };
   assert.equal(optionState(nearly, 0).domesticPolicy.health_reform_progress, 100);
   assert.equal(optionState(nearly, 1).domesticPolicy.health_reform_progress, 99, '保持现状不该越界或改动');
 
-  const legacy = { ...withHealthMinister } as GameState;
+  const legacy = { ...withHealthMinister, domesticPolicy: { ...withHealthMinister.domesticPolicy } };
   delete (legacy.domesticPolicy as Record<string, unknown>).health_reform_progress;
   assert.equal(optionState(legacy, 0).domesticPolicy.health_reform_progress, 3);
   assert.equal(optionState(legacy, 1).domesticPolicy.health_reform_progress, 0);
@@ -143,10 +136,7 @@ test('进度封顶 100，缺失字段按 0 处理（旧存档兼容）', () => {
 
 test('堕胎合法化压低神职人员支持并推高政变进度，但不直接写阵线承诺度', () => {
   // 先给神职人员一个可被削掉的 CNT 支持基数，否则初始 0 之下订阅再减也不会动。
-  const base: GameState = {
-    ...withHealthMinister,
-    domesticPolicy: { ...withHealthMinister.domesticPolicy, womens_rights: 2 },
-  };
+  const base = withHealthMinister;
   const start: GameState = {
     ...base,
     classes: {
@@ -173,10 +163,7 @@ test('堕胎合法化压低神职人员支持并推高政变进度，但不直�
 });
 
 test('事件内容：进度条与两条路线都能渲染，中英文都有文案', () => {
-  const state: GameState = {
-    ...withHealthMinister,
-    domesticPolicy: { ...withHealthMinister.domesticPolicy, womens_rights: 2 },
-  };
+  const state = withHealthMinister;
   for (const language of ['en', 'zh'] as const) {
     const localized = { ...state, language };
     const event = eventOf(localized);
@@ -195,32 +182,44 @@ test('事件内容：进度条与两条路线都能渲染，中英文都有文�
   }
 });
 
-test('女性权利链条：L1 →（离婚法事件）→ L2 →（堕胎合法化）→ L3', () => {
-  const atL1: GameState = {
-    ...withHealthMinister,
-    year: 1932, month: 2,
-    domesticPolicy: { ...withHealthMinister.domesticPolicy, womens_rights: 1 },
+test('离婚法只需到期且未立法，两种先后顺序结果一致', () => {
+  const start = {
+    ...withHealthMinister, year: 1932, month: 2,
+    domesticPolicy: { ...withHealthMinister.domesticPolicy, divorce_rights: 0, political_rights: 1 },
   };
-  // 离婚法：1932 年 2 月起可按历史推进，单选项只改法律等级
-  assert.equal(divorceLaw1932.condition!(atL1), true);
-  assert.equal(divorceLaw1932.condition!({ ...atL1, year: 1932, month: 1 }), false, '1932 年 2 月之前不触发');
-  assert.equal(divorceLaw1932.options.length, 1, '按定稿只有单选项');
-  const divorcePatch = divorceLaw1932.options[0].effect(atL1);
-  assert.equal(divorcePatch.domesticPolicy!.womens_rights, 2);
-  // 效果只有法律等级：不产生其它顶层状态改动
-  assert.deepEqual(Object.keys(divorcePatch), ['domesticPolicy']);
-
-  // 接力：L2 之后由堕胎合法化推到 L3
-  const atL2: GameState = { ...atL1, ...divorcePatch } as GameState;
-  assert.equal(divorceLaw1932.condition!(atL2), true, '事件本身仍会在队列里，但已被 eventHistory 挡住重复');
-  assert.equal(eventOf(atL2).options[0].condition!(atL2), true, 'L2 时堕胎合法化可用');
-  assert.equal(optionState(atL2, 0).domesticPolicy.womens_rights, 3);
-
-  // L0 → L1 由 1931 年宪法事件负责，这里只断言 L3 之上没有衔接（已知缺口）
-  assert.equal(LAW_LEVEL_LIMITS.womens_rights, 4);
+  assert.equal(divorceLaw1932.condition!({ ...start, month: 1 }), false);
+  assert.equal(divorceLaw1932.options.length, 1);
+  const enactDivorce = (state: GameState) => {
+    assert.equal(divorceLaw1932.condition!(state), true);
+    const patch = divorceLaw1932.options[0].effect(state);
+    assert.deepEqual(patch, { domesticPolicy: { ...state.domesticPolicy, divorce_rights: 1 } });
+    const enacted = { ...state, ...patch };
+    assert.equal(divorceLaw1932.condition!(enacted), false);
+    assert.deepEqual(divorceLaw1932.options[0].effect(enacted), patch);
+    return enacted;
+  };
+  const firstDivorce = optionState(enactDivorce(start), 0);
+  const firstAbortion = enactDivorce(optionState(start, 0));
+  assert.deepEqual(firstDivorce.domesticPolicy, firstAbortion.domesticPolicy);
+  assert.equal(firstDivorce.domesticPolicy.abortion_rights, 1);
+  assert.equal(firstDivorce.domesticPolicy.divorce_rights, 1);
+  assert.equal(firstDivorce.domesticPolicy.political_rights, 1);
 });
 
-test('结构断言：12 个部委现在每一个都有政府卡（弹劾总统豁免）', () => {
+test('两个制宪选项仅通过政治权利改变女性选举权', () => {
+  const base = seed('1931');
+  for (const option of constitution1931.options) {
+    for (const abortion_rights of [0, 1]) {
+      const state = { ...base, domesticPolicy: { ...base.domesticPolicy, abortion_rights } };
+      const next = option.effect(state).domesticPolicy!;
+      assert.equal(next.political_rights, 2);
+      assert.equal(next.abortion_rights, abortion_rights);
+      assert.equal(next.divorce_rights, 0);
+    }
+  }
+});
+
+test('结构断言：12 个部委各有政府卡，弹劾总统和委员会方略独立于部委', () => {
   const files: string[] = [];
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir)) {
@@ -238,7 +237,7 @@ test('结构断言：12 个部委现在每一个都有政府卡（弹劾总统�
   }
   assert.deepEqual(uncovered, [], `仍无政府卡的部委：${uncovered.join('、')}`);
 
-  // 唯一的豁免：弹劾总统不挂任何部委，由弹劾可用标志与和平状态控制。
+  // 弹劾总统由弹劾条件控制，委员会方略由自由公社联邦政体解锁。
   const exemptions = CARD_REGISTRY
     .filter(card => card.type === 'Government')
     .filter(card => !CABINET_FIELDS.some(field => {
@@ -246,7 +245,7 @@ test('结构断言：12 个部委现在每一个都有政府卡（弹劾总统�
       return file ? readFileSync(file, 'utf8').includes(`ministers.${field}`) : false;
     }))
     .map(card => card.id);
-  assert.deepEqual(exemptions, ['impeach_president'], `不挂部委的政府卡应只有弹劾总统，实际：${exemptions.join('、')}`);
+  assert.deepEqual(exemptions.sort(), ['commune_strategy', 'impeach_president']);
 });
 
 console.log(`\nHealth reform: ${checks} checks passed.`);

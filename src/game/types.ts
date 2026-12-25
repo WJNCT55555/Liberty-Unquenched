@@ -35,7 +35,7 @@ export type OrganizationId =
   | 'CT' | 'REQUETE' | 'REQUETE_MILITIA' | 'PELAYOS' // REQUETE is a legacy save alias.
   | 'FE' | 'FALANGE_MILITIA' | 'JONS' | 'SEU' | 'SECCION_FEMENINA'
   | 'PNV' | 'EUZKO_GUDAROSTEA' | 'EGI'
-  | 'ERC' | 'PRR' | 'DLR' | 'IR' | 'UR' | 'AP' | 'PS'
+  | 'ERC' | 'LC' | 'PRR' | 'DLR' | 'IR' | 'UR' | 'AP' | 'PS'
   | 'UNIO_RABASSAIRES' | 'ELA' | 'CNCA' | 'CONS'
   | 'INTERNATIONAL_BRIGADES' | 'ITALIAN_CTV';
 export type OrganizationType = 'union' | 'political' | 'youth' | 'women' | 'agricultural' | 'militia' | 'command';
@@ -133,7 +133,8 @@ export type LawId =
   | 'union_status'
   | 'land_law'
   | 'political_rights'
-  | 'womens_rights'
+  | 'abortion_rights'
+  | 'divorce_rights'
   | 'religion_policy'
   | 'education_institutions'
   | 'language_policy'
@@ -166,13 +167,7 @@ export interface LawStanceModifier {
 
 export type RegionalStatus = 'direct' | 'autonomy' | 'independent';
 
-export interface RegionalStatuses {
-  andalusia: RegionalStatus;
-  catalonia: RegionalStatus;
-  basque: RegionalStatus;
-  galicia: RegionalStatus;
-  asturias: RegionalStatus;
-}
+export type RegionalStatuses = Record<import('./regional/model').MapRegionId, RegionalStatus>;
 
 export type JournalStatus = 'inactive' | 'active' | 'completed' | 'failed';
 
@@ -287,7 +282,7 @@ export interface Advisor {
   actions: AdvisorAction[];
 }
 
-export type CardType = 'Action' | 'Government' | 'Military';
+export type CardType = 'Action' | 'Government' | 'Military' | 'Regional';
 
 export interface Card {
   id: string;
@@ -481,6 +476,7 @@ export interface ElectionDate {
 export type GeneralElectionReason = 'constituent' | 'term_expiry' | 'government_crisis' | 'failed_formation';
 export type GeneralElectionParticipation =
   | 'abstain'
+  | 'oppose_front'
   | 'support_left'
   | 'prrevs_independent'
   | 'prrevs_left_alliance';
@@ -583,8 +579,8 @@ export interface GameEvent {
   repeatable?: boolean;
   title: string | ((state: GameState) => string);
   titleZh?: string | ((state: GameState) => string);
-  description: string;
-  descriptionZh?: string;
+  description: string | ((state: GameState) => string);
+  descriptionZh?: string | ((state: GameState) => string);
   image?: string;
   renderContent?: (state: GameState, dispatch?: GameEventDispatch) => React.ReactNode;
   options: {
@@ -984,7 +980,9 @@ export interface GameState extends MapRuntimeState {
     min_wage: number;
     workplace_safety: number;
     political_rights: number;
-    womens_rights: number;
+    /** 独立立法，0 未通过，1 已通过。女性选举权只读 political_rights。 */
+    abortion_rights: number;
+    divorce_rights: number;
     religion_policy: number;
     education_institutions: number;
     language_policy: number;
@@ -1097,6 +1095,8 @@ export interface GameState extends MapRuntimeState {
   ramon_franco_campaign_count?: number;
   
   presidentElectionSeen?: boolean;
+  /** An unfinished presidential ballot in a legacy save must wait for the new Cortes. */
+  deferredPresidentialElectionId?: string;
   cntParticipatePresidential?: boolean;
   presidentElectionLeftCandidate?: 'azana' | 'ramon_franco' | null;
   presidentElectionActiveCandidate?: 'left' | 'martinez_barrio' | 'gil_robles' | null;
@@ -1114,6 +1114,7 @@ export interface GameState extends MapRuntimeState {
   covert_ops_portugal: number;
   
   regionalStatuses: RegionalStatuses;
+  regions: Record<import('./regional/model').RegionId, import('./regional/model').RegionState>;
   
   isGameOver: boolean;
   ending: string | null;
@@ -1137,5 +1138,7 @@ export interface GameState extends MapRuntimeState {
   actionDeck: Card[];
   governmentDeck: Card[];
   militaryDeck: Card[];
+  regionalDeck: Card[];
+  regionalCooldown: number;
   discard: Card[];
 }

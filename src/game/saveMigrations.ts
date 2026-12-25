@@ -1,7 +1,10 @@
 import { MapFaction, type ArmedEntityId, type ArmyIdentity, type ResourceSet } from '../map/types_map';
 import { createDefaultMapResources, INITIAL_PROVINCES, SPANISH_ARMY_FORMATIONS } from '../map/map_constants';
 import type { ArmedEntityPool, GameState, OrganizationState, OrganizationStateMap } from './types';
-import { getDefaultArmedEntityPools, ORGANIZATION_DEFINITIONS } from './organizations';
+import { getDefaultArmedEntityPools, getDefaultOrganizationState, ORGANIZATION_DEFINITIONS } from './organizations';
+import { INITIAL_PARTY_RELATIONS, seedLligaSupport, updatePartySupport } from './parties';
+import { createRegions, createRegionalStatuses, MAP_REGION_IDS, monthIndex, REGION_IDS } from './regional/model';
+import { reconcileGalicianAssembly } from './regional/localParties';
 import { applySecurityForcesDerivedState } from './rules/securityForces';
 import {
   clampMilitarization,
@@ -10,6 +13,7 @@ import {
   MILITIA_GROUPS,
 } from './rules/militarization';
 import { ECONOMIC_RULES } from './rules/economy';
+import { clampLawLevel } from './lawStances';
 import { normalizeGeneralElectionSchedule } from './rules/electionSchedule';
 import {
   ECONOMY_COUNTERS,
@@ -431,6 +435,82 @@ const migrateMilitarization = (state: GameState): GameState => {
   } as GameState;
 };
 
+/** The old ladder bundled civil marriage, divorce and abortion. Suffrage has
+ * always belonged to political_rights and must survive migration unchanged. */
+export const migrateWomensRights = (state: GameState): GameState => {
+  const policy = state.domesticPolicy as GameState['domesticPolicy'] & { womens_rights?: number };
+  if (!policy || (!('womens_rights' in policy) && policy.divorce_rights != null && policy.abortion_rights != null)) return state;
+
+  const { womens_rights, ...next } = policy;
+  const level = Number(womens_rights ?? 0);
+  // A pre-constitution or skipped constitution could leave an enacted divorce law at L1.
+  const divorcePassed = level >= 2 || state.eventHistory?.resolved?.includes('divorce_law_1932');
+  next.divorce_rights = clampLawLevel('divorce_rights', next.divorce_rights ?? (divorcePassed ? 1 : 0));
+  next.abortion_rights = clampLawLevel('abortion_rights', next.abortion_rights ?? (level >= 3 ? 1 : 0));
+  return { ...state, domesticPolicy: next };
+};
+
+/** Repair pre-Lliga campaigns without reapportioning any seated legislature. */
+export const migrateLliga = (state: GameState): GameState => {
+  if (!state.classes) return state;
+  const needsSplit = Object.values(state.classes).some(row => row.support.LC == null);
+  if (!needsSplit && state.organizations?.LC && state.partySupport?.LC != null && state.partyRelations?.LC != null
+    && (!state.cortes || state.cortes.LC != null)) return state;
+
+  const classes = needsSplit ? seedLligaSupport(state.scenario, state.classes) : state.classes;
+  const policy = state.postwarSettlement?.partyPolicy ?? state.asturiasVictory?.partyPolicy;
+  const excluded = state.republicanPartyStatus?.LC === 'excluded'
+    || policy === 'workers_only' || policy === 'alliance_dictatorship' || policy === 'no_parties'
+    || state.iberianSettlement?.partyPolicy === 'free_principles' || state.iberianSettlement?.partyPolicy === 'cnt_only';
+  return {
+    ...state,
+    classes,
+    partySupport: updatePartySupport({ ...state, classes }),
+    partyRelations: { ...state.partyRelations, LC: state.partyRelations?.LC ?? INITIAL_PARTY_RELATIONS.LC },
+    ...(state.cortes ? { cortes: { ...state.cortes, LC: state.cortes.LC ?? 0 } } : {}),
+    ...(excluded ? { republicanPartyStatus: { ...state.republicanPartyStatus, LC: 'excluded' } } : {}),
+    organizations: {
+      ...state.organizations,
+      LC: state.organizations?.LC ?? (excluded
+        ? { established: true, status: 'dissolved' }
+        : getDefaultOrganizationState(state.scenario).LC),
+    },
+  };
+};
+
+/** Older saves tracked autonomy, but had no local chamber or polling date. */
+export const migrateRegions = (state: GameState): GameState => {
+  if (!MAP_REGION_IDS.every(id => state.regionalStatuses?.[id]) || 'levant' in state.regionalStatuses) {
+    state = { ...state, regionalStatuses: createRegionalStatuses(state.regionalStatuses) };
+  }
+  state = reconcileGalicianAssembly(state);
+  if (REGION_IDS.every(id => state.regions?.[id])) return state;
+  const regions = createRegions(state.scenario ?? '1931');
+  const now = monthIndex(state);
+  for (const id of REGION_IDS) {
+    if (state.regions?.[id]) {
+      regions[id] = state.regions[id];
+      continue;
+    }
+    const region = regions[id];
+    if (state.regionalStatuses?.[id] === 'autonomy') {
+      region.stage = 'approved';
+      region.nextElection ??= now + 2;
+    } else if (state.regionalStatuses?.[id]) {
+      // Do not resurrect the historical assembly after a status change.
+      delete region.assembly;
+      delete region.nextElection;
+      region.stage = 'draft';
+      if (state.regionalStatuses[id] !== 'direct') continue;
+      if ((id === 'catalonia' && now >= monthIndex({ year: 1931, month: 8 }))
+        || (id === 'basque' && now >= monthIndex({ year: 1933, month: 11 }))
+        || (id === 'galicia' && now >= monthIndex({ year: 1936, month: 6 }))) region.stage = 'referendum';
+      else if (id === 'galicia' && now >= monthIndex({ year: 1932, month: 12 })) region.stage = 'proposal';
+    }
+  }
+  return { ...state, regions };
+};
+
 /** Convert every accepted v2 legacy shape before it enters typed reducers. */
 export const migrateSaveState = (rawState: unknown): GameState => {
   const raw = rawState as LegacySaveState;
@@ -450,8 +530,8 @@ export const migrateSaveState = (rawState: unknown): GameState => {
       ),
     ),
   );
-  return {
-    ...migrated,
+  return migrateRegions(migrateLliga({
+    ...migrateWomensRights(migrated),
     paseo_timer: Number.isFinite(migrated.paseo_timer) ? Math.max(0, migrated.paseo_timer) : 0,
     arms_acquisition_timer: Number.isFinite(migrated.arms_acquisition_timer) ? Math.max(0, migrated.arms_acquisition_timer) : 0,
     ...(migrated.classes ? { classes: Object.fromEntries(Object.entries(migrated.classes).map(([socialClass, entry]) =>
@@ -461,5 +541,5 @@ export const migrateSaveState = (rawState: unknown): GameState => {
     francoStatus: migrated.civilWarStatus === 'ongoing' && migrated.francoStatus === 'alive'
       && migrated.francoAfricaControl && (!migrated.civilWarChoices?.step14 || migrated.civilWarChoices.step14 === 'nationalist')
       ? 'nationalist' : migrated.francoStatus,
-  };
+  }));
 };

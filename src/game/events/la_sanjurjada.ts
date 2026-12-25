@@ -21,10 +21,14 @@ export const laSanjurjada: GameEvent = {
   meta: governmentCrisisMeta,
   date: { year: 1932, month: 8 },
   condition: (state) => isAtOrAfter(state, 1932, 8) && state.government.type === 'Republican-Socialist Cabinet',
-  title: 'La Sanjurjada',
-  titleZh: '桑胡尔霍事件',
-  description: 'General José Sanjurjo has led a military uprising against the Republic, citing the deterioration of public order and the government\'s regional statutes. While the coup has largely failed in big cities like Madrid, it succeeded momentarily in Seville before being crushed by the strike action of the CNT and UGT, and loyal security forces.',
-  descriptionZh: '何塞·桑胡尔霍将军领导了一场反对共和国的军事政变，理由是公共秩序恶化和政府的地区自治法案。虽然政变在马德里等大城市大体失败，但它在塞维利亚一度成功，随后被 CNT 和 UGT 的罢工行动以及忠诚的安全部队镇压。',
+  title: state => state.sanjurjoStatus === 'dead' ? 'The August Revolt' : 'La Sanjurjada',
+  titleZh: state => state.sanjurjoStatus === 'dead' ? '八月政变' : '桑胡尔霍事件',
+  description: state => state.sanjurjoStatus === 'dead'
+    ? 'A group of officers opposed to the regional statutes has risen against the Republic. The revolt failed in Madrid. In Seville, a joint strike by the CNT and UGT and the intervention of loyal security forces brought it to an end. The Cortes now has a chance to revive the stalled reforms.'
+    : 'General José Sanjurjo has led a military uprising against the Republic, citing the deterioration of public order and the government\'s regional statutes. While the coup has largely failed in big cities like Madrid, it succeeded momentarily in Seville before being crushed by the strike action of the CNT and UGT, and loyal security forces.',
+  descriptionZh: state => state.sanjurjoStatus === 'dead'
+    ? '一批反对地区自治法案的军官发动了政变。马德里的政变很快失败。在塞维利亚，CNT 与 UGT 联合罢工，忠于共和国的治安部队平息了叛乱。议会终于有机会重启搁置的改革。'
+    : '何塞·桑胡尔霍将军领导了一场反对共和国的军事政变，理由是公共秩序恶化和政府的地区自治法案。虽然政变在马德里等大城市大体失败，但它在塞维利亚一度成功，随后被 CNT 和 UGT 的罢工行动以及忠诚的安全部队镇压。',
   image: 'sanjurjada',
   options: [
     {

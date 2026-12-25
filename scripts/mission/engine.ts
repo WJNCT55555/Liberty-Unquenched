@@ -1,6 +1,7 @@
 import type { Card, GameEvent, GameState } from '../../src/game/types';
 import { gameReducer } from '../../src/game/reducers/gameReducer';
 import { createScenarioState } from '../../src/game/scenarios';
+import { getAdvisorActionBlock } from '../../src/game/rules/advisorActions';
 import { CARD_REGISTRY } from '../../src/game/registries/cardRegistry';
 import { getJournalEntryDef } from '../../src/game/journal';
 import { createSeededRng, getRng, setRng } from '../../src/game/rules/rng';
@@ -178,21 +179,16 @@ export const enumerateCandidates = (state: GameState, useAdvisorActions: boolean
 
   if (useAdvisorActions) {
     (state.activeAdvisors || []).forEach((advisor) => {
-      if (!advisor) return;
+      if (!advisor || getAdvisorActionBlock(state, advisor.id)) return;
       advisor.actions.forEach((action) => {
         if (!action.condition(state)) return;
         candidates.push({
           key: `advisor:${advisor.id}:${action.id}`,
           label: `${advisor.name} · ${action.title} (1 AP)`,
           kind: 'advisor',
-          // 顾问行动在界面里就是经 RESOLVE_EVENT 执行的（AdvisorPanel 的写法），
-          // 同样花 1 AP；任务走的就是玩家点的路径。
           apply: (current: GameState) => gameReducer(current, {
-            type: 'RESOLVE_EVENT',
-            payload: (s: GameState) => {
-              if (s.actionsLeft <= 0 || !action.condition(s)) return {};
-              return { ...action.effect(s), actionsLeft: s.actionsLeft - 1 };
-            },
+            type: 'USE_ADVISOR_ACTION',
+            payload: { advisorId: advisor.id, actionId: action.id },
           }),
         });
       });

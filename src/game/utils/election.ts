@@ -3,6 +3,8 @@ import { CLASS_INFO } from '../constants';
 import { COALITION_DEFS } from '../coalitions';
 import { isOrganizationEstablished } from '../organizations';
 import { getEffectiveCortes, isRepublicanPartyPresent } from '../politicalEligibility';
+import { PARTY_IDS } from '../parties';
+import { largestRemainder } from './apportionment';
 
 /** The 1931 Constituent Cortes had 470 seats. */
 export const CONSTITUENT_CORTES_SEATS = 470;
@@ -18,9 +20,7 @@ export const getCortesSeatTotal = (state: Pick<GameState, 'year'>): number => (
 );
 
 export function calculateRawVotes(state: GameState): Record<Party, number> {
-  const votes: Record<Party, number> = {
-    POUM: 0, PCE: 0, PSOE: 0, PS: 0, ERC: 0, IR: 0, UR: 0, PNV: 0, PRR: 0, DLR: 0, AP: 0, RE: 0, CT: 0, FE: 0, FET: 0, Other: 0, PRRevS: 0
-  };
+  const votes = Object.fromEntries(PARTY_IDS.map(party => [party, 0])) as Record<Party, number>;
   let cntVotes = 0;
 
   // 1. Calculate raw votes
@@ -48,7 +48,7 @@ export function calculateRawVotes(state: GameState): Record<Party, number> {
   const participation = state.generalElectionSchedule.participation;
 
   if (actualCntVotes > 0) {
-    if (participation === 'abstain') {
+    if (participation === 'abstain' || participation === 'oppose_front') {
       // Deliberately leave the mobilizable CNT electorate outside the ballot.
     } else if (isOrganizationEstablished(state, 'PRRevS')) {
       // Once PRRevS exists it is the CNT electorate's parliamentary vehicle.
@@ -85,37 +85,8 @@ export function calculateRawVotes(state: GameState): Record<Party, number> {
 }
 
 export function votesToSeats(votes: Record<Party, number>, totalSeats: number): Record<Party, number> {
-  const seats: Record<Party, number> = {
-    POUM: 0, PCE: 0, PSOE: 0, PS: 0, ERC: 0, IR: 0, UR: 0, PNV: 0, PRR: 0, DLR: 0, AP: 0, RE: 0, CT: 0, FE: 0, FET: 0, Other: 0, PRRevS: 0
-  };
-
-  let totalValidVotes = 0;
-  for (const party in votes) {
-    totalValidVotes += votes[party as Party];
-  }
-
-  let remainingSeats = totalSeats;
-  const fractionalSeats: { party: Party, fraction: number }[] = [];
-
-  for (const p in seats) {
-    const party = p as Party;
-    if (totalValidVotes > 0) {
-      const exactSeats = (votes[party] / totalValidVotes) * totalSeats;
-      seats[party] = Math.floor(exactSeats);
-      remainingSeats -= seats[party];
-      fractionalSeats.push({ party, fraction: exactSeats - seats[party] });
-    }
-  }
-
-  // Distribute remaining seats based on highest fractions (Largest Remainder Method)
-  fractionalSeats.sort((a, b) => b.fraction - a.fraction);
-  for (let i = 0; i < remainingSeats; i++) {
-    if (fractionalSeats[i]) {
-      seats[fractionalSeats[i].party]++;
-    }
-  }
-
-  return seats;
+  const ordered = Object.fromEntries(PARTY_IDS.map(party => [party, votes[party] ?? 0]));
+  return largestRemainder<Party>(ordered, totalSeats) as Record<Party, number>;
 }
 
 export function calculateElectionResults(
@@ -131,7 +102,7 @@ export type GeneralElectionBloc = 'left' | 'center' | 'right' | 'prrevs';
 /** Every parliamentary party belongs to exactly one bloc for result comparison. */
 export const GENERAL_ELECTION_BLOC_PARTIES: Record<GeneralElectionBloc, readonly Party[]> = {
   left: ['PSOE', 'PCE', 'IR', 'UR', 'POUM', 'PS', 'ERC'],
-  center: ['PRR', 'DLR', 'PNV', 'Other'],
+  center: ['PRR', 'DLR', 'PNV', 'LC', 'Other'],
   right: ['AP', 'FE', 'CT', 'RE'],
   prrevs: ['PRRevS'],
 };
@@ -248,6 +219,29 @@ export const summarizeGeneralElection = (
   };
 };
 
+// PRRevS pledges its whole delegation separately, after the left primary.
+// A new party must explicitly declare its preferences or abstention here.
+type PresidentialShares = readonly [left: number, center: number, right: number];
+const PRESIDENTIAL_SHARES: Record<Exclude<Party, 'PRRevS'>, PresidentialShares> = {
+  IR:    [1, 0, 0],
+  UR:    [1, 0, 0],
+  ERC:   [1, 0, 0],
+  PSOE:  [0.55, 0.25, 0.05],
+  PCE:   [0.70, 0, 0.05],
+  POUM:  [0.50, 0, 0],
+  PS:    [0.30, 0.20, 0],
+  Other: [0.20, 0.30, 0.20],
+  DLR:   [0, 1, 0],
+  PNV:   [0, 1, 0],
+  LC:    [0, 1, 0],
+  PRR:   [0, 0.70, 0.30],
+  AP:    [0, 0, 1],
+  CT:    [0, 0, 1],
+  RE:    [0, 0, 1],
+  FE:    [0, 0, 1],
+  FET:   [0, 0, 0], // Wartime organization outside the Republican ballot.
+};
+
 export function calculatePresidentialVotes(
   state: GameState,
   leftCandidate: 'azana' | 'ramon_franco',  // 第一阶段决定的左翼代表
@@ -256,6 +250,7 @@ export function calculatePresidentialVotes(
   votes: Record<string, number>;
   deputyVotes: Record<string, number>;
   electorVotes: Record<string, number>;
+  prrevsVotes: { deputies: number; electors: number };
   total: number;
   majorityRequired: number;
   hasWinner: boolean;
@@ -266,12 +261,10 @@ export function calculatePresidentialVotes(
   const electorVotes: Record<string, number> = { left: 0, martinez_barrio: 0, gil_robles: 0 };
   const candidateVotes: Record<string, number> = { left: 0, martinez_barrio: 0, gil_robles: 0 };
 
-  // 1. deputyVotes uses state.cortes (Total 470 seats)
+  // Use the seated Cortes and a separate, newly elected delegation.
   const cortesVotes = getEffectiveCortes(state);
-
-  // 2. electorVotes uses calculateRawVotes(state) scaled to 470 seats
   const rawVotes = calculateRawVotes(state);
-  const electorSeats = votesToSeats(rawVotes, 470);
+  const electorSeats = getEffectiveCortes(state, votesToSeats(rawVotes, 470));
 
   // Helper mapping function to aggregate Party seats into Candidates
   const mapPartyToCandidate = (
@@ -280,16 +273,13 @@ export function calculatePresidentialVotes(
   ): Record<string, number> => {
     const candidate: Record<string, number> = { left: 0, martinez_barrio: 0, gil_robles: 0 };
 
-    // --- Left (left) ---
-    // IR + UR + ERC + PSOE(55%) + PCE(70%) + POUM(50%) + PS(30%) + Other(20%)
-    candidate.left = 
-      (partyVotes.IR || 0) + (partyVotes.UR || 0) +
-      (partyVotes.ERC || 0) +
-      (partyVotes.PSOE || 0) * 0.55 +
-      (partyVotes.PCE || 0) * 0.70 +
-      (partyVotes.POUM || 0) * 0.50 +
-      (partyVotes.PS || 0) * 0.30 +
-      (partyVotes.Other || 0) * 0.20;
+    for (const party of Object.keys(PRESIDENTIAL_SHARES) as (keyof typeof PRESIDENTIAL_SHARES)[]) {
+      const [left, center, right] = PRESIDENTIAL_SHARES[party];
+      const count = partyVotes[party] ?? 0;
+      candidate.left += count * left;
+      candidate.martinez_barrio += count * center;
+      candidate.gil_robles += count * right;
+    }
 
     // Apply lobby modifications to voter share distributions if any
     if (state.campaignLobbyVisited?.lobby_psoe) {
@@ -303,15 +293,6 @@ export function calculatePresidentialVotes(
         candidate.martinez_barrio += (partyVotes.PSOE || 0) * 0.15;
       }
     }
-
-    // --- Center (martinez_barrio) ---
-    // DLR + PRR(70%) + PSOE(25%) + Other(30%) + PS(20%)
-    candidate.martinez_barrio += 
-      (partyVotes.DLR || 0) +
-      (partyVotes.PRR || 0) * 0.70 +
-      (partyVotes.PSOE || 0) * 0.25 +
-      (partyVotes.Other || 0) * 0.30 +
-      (partyVotes.PS || 0) * 0.20;
 
     // 若CNT未参与 -> 中间派因CNT被动中立而在选举人票层获得10票中立好感
     if (isElectorLayer && !state.cntParticipatePresidential) {
@@ -336,16 +317,6 @@ export function calculatePresidentialVotes(
         candidate.martinez_barrio -= actualShift * 0.5;
       }
     }
-
-    // --- Right (gil_robles) ---
-    // AP + CT + RE + PRR(30%) + PSOE(5%) + PCE(5%) + Other(20%)
-    candidate.gil_robles += 
-      (partyVotes.AP || 0) + (partyVotes.CT || 0) +
-      (partyVotes.RE || 0) +
-      (partyVotes.PRR || 0) * 0.30 +
-      (partyVotes.PSOE || 0) * 0.05 +
-      (partyVotes.PCE || 0) * 0.05 +
-      (partyVotes.Other || 0) * 0.20;
 
     // Left candidate adjustment
     if (leftCandidate === 'ramon_franco') {
@@ -376,6 +347,14 @@ export function calculatePresidentialVotes(
 
   const mappedDeputies = mapPartyToCandidate(cortesVotes, false);
   const mappedElectors = mapPartyToCandidate(electorSeats, true);
+
+  // The moderates and federalists back Ramón Franco if nominated, otherwise Azaña.
+  // These pledged votes neither defect under Ramón's modifier nor follow CNT lobbying.
+  const prrevsVotes = isRepublicanPartyPresent(state, 'PRRevS')
+    ? { deputies: cortesVotes.PRRevS ?? 0, electors: electorSeats.PRRevS ?? 0 }
+    : { deputies: 0, electors: 0 };
+  mappedDeputies.left += prrevsVotes.deputies;
+  mappedElectors.left += prrevsVotes.electors;
 
   // Apply CNT Participation Bonus ONLY to electors layer (electorVotes)
   if (state.cntParticipatePresidential && activeCandidate) {
@@ -442,6 +421,7 @@ export function calculatePresidentialVotes(
     votes: candidateVotes,
     deputyVotes,
     electorVotes,
+    prrevsVotes,
     total,
     majorityRequired,
     hasWinner,

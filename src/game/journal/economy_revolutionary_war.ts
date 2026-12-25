@@ -5,7 +5,7 @@ import { isJournalCompleted } from '../rules/economyReforms';
 /**
  * 革命军事化路线（docs/经济改造方案.md §5.6）。
  *
- * 与战时统筹路线由同一个事件选项同时开启；对方先完成即本日志失败。
+ * 与战时统筹路线同时开启。对方先达标或赢得平局表决时本日志失败。
  */
 export const economyRevolutionaryWarJournal: JournalEntryDef = {
   id: 'journal_economy_revolutionary_war',
@@ -15,10 +15,10 @@ export const economyRevolutionaryWarJournal: JournalEntryDef = {
   descriptionZh: '对同一个问题的另一个回答。根本不和市场谈判：把作坊转产军需、让委员会服从作战纪律、由前线决定优先级。发动革命的那个民兵，变成了保卫革命的工业——而经营集体的人们重新学会了服从命令。',
   successCondition: 'Family ration books x1, emergency war industry conversion x3, and foreign capital seized x3.',
   successConditionZh: '家庭口粮本配给 1 次、军工紧急转产改组推进 3 次、外资没收推进 3 次。',
-  successEffectDesc: 'Everything for the front: the FAI falls in behind the general staff and the Communists\' confidence in the CNT rises.',
-  successEffectDescZh: '一切为了前线：FAI 站到总参谋部身后，共产党对 CNT 的信任上升。',
-  failureCondition: 'The War Effort route completes first (the two wartime routes exclude each other)',
-  failureConditionZh: '「战时统筹」路线先完成（战时两条路线互斥）',
+  successEffectDesc: 'FAI influence rises by 6 and Republican authority falls by 5.',
+  successEffectDescZh: 'FAI 影响力 +6，共和国权威 −5。',
+  failureCondition: 'Wartime Coordination meets its targets first or wins the vote in a tie.',
+  failureConditionZh: '战时统筹先达标，或在同月达标后的表决中胜出。',
   failureEffectDesc: 'The militarized boards yield direct control of production to the union committees.',
   failureEffectDescZh: '军事化生产委员会把生产的直接支配权让给了工会委员会。',
   hasProgress: true,

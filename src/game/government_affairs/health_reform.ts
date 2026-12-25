@@ -8,9 +8,7 @@ import { changeLaws } from '../rules/lawChange';
  *
  * 这是最后一张补上的"有部长、没有牌"的政府卡（评审 §10.1）。两条路线：
  *
- *  1. **堕胎合法化**——女性权利法 L3「女性堕胎权」的既有等级表里已经写着"受监管医疗
- *     服务保障生育选择权"，因此这条路线不是自创新的法律，而是把既有的 L3 接上卫生
- *     部的权限：需在女性权利已达 L2「离婚合法化」之后才可推动，每次推进一级。
+ *  1. **堕胎合法化**——独立立法，一次生效，不要求离婚权或女性选举权。
  *  2. **保持现状**——部里继续做检查、统计与通函，共和国继续用它本来就有的医疗。
  *
  * 进度字段 `health_reform_progress`（0—100）与司法、土改、区域自治同属流水进度，
@@ -65,16 +63,13 @@ export const healthReform: Card = {
         {
           text: 'Legalize abortion under regulated medical care.',
           textZh: '推动堕胎合法化',
-          subtitle: 'The ministry drafts the regulation, the women’s committees staff the clinics, and the Republic puts its name to the one reform the Church will never forgive. Women’s Rights +1; the clergy and the conservative press are irreconcilable.',
-          subtitleZh: '部里起草条例，妇女委员会配备诊所人手，共和国则把自己的名字签在教会永远不会原谅的那一项改革上。女性权利 +1；神职人员与保守派报刊从此不可挽回。',
-          condition: (s: GameState) => s.domesticPolicy.womens_rights === 2,
-          unavailableSubtitle: (s: GameState) => (s.domesticPolicy.womens_rights < 2
-            ? 'Requires Women\'s Rights at level 2 (divorce legalized).'
-            : 'Women\'s Rights are already past this level.'),
-          unavailableSubtitleZh: (s: GameState) => (s.domesticPolicy.womens_rights < 2
-            ? '需要女性权利达到 2 级（离婚合法化）。'
-            : '女性权利已经超过这一级。'),
+          subtitle: 'The ministry drafts the regulations and the women’s committees staff the clinics. The Republic recognizes the right to an abortion, drawing fierce opposition from the Church.',
+          subtitleZh: '卫生部起草条例，妇女委员会为诊所配备人手。共和国承认堕胎权，教会随即发起抗议。',
+          condition: (s: GameState) => !s.domesticPolicy.abortion_rights,
+          unavailableSubtitle: () => 'Abortion is already legal.',
+          unavailableSubtitleZh: () => '堕胎已合法化。',
           effect: (s: GameState): Partial<GameState> => {
+            if (s.domesticPolicy.abortion_rights) return {};
             let factions = adjustFactionDissents(s.factions, { Puristas: -6, Faistas: -4, Cenetistas: -3, Treintistas: 6 });
             factions = adjustFactionInfluence(factions, 'Puristas', 5);
             let classes = adjustClassSupport(s.classes, 'Obreros', 'CNT_FAI', 3);
@@ -89,8 +84,7 @@ export const healthReform: Card = {
               classes,
               domesticPolicy: {
                 ...s.domesticPolicy,
-                // 走上既有的女性权利等级表：L2「离婚合法化」→ L3「女性堕胎权」。
-                ...changeLaws(s, { womens_rights: 'up' }),
+                ...changeLaws(s, { abortion_rights: { atLeast: 1 } }),
                 health_reform_progress: CLAMP(progressOf(s) + 3),
               },
               stats: {

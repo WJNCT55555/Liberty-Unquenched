@@ -17,6 +17,9 @@ coverage/
 !/docs/行动卡牌详解.md
 !/docs/政府卡牌详解.md
 !/docs/武装卡牌详解.md
+!/docs/事件系统说明.md
+!/docs/事件索引.md
+!/docs/事件系统工程评审.md
 /output/
 /tools/
 /promo_work/

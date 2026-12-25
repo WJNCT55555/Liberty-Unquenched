@@ -13,6 +13,7 @@
   --color-cnt-black: #1a1a1a;
   --color-republic-purple: #6c1d45;
   --color-republic-purple-dark: #3f0f27;
+  --color-regional-green: #27574c;
   --color-republic-yellow: #e8b01e;
 
   /* Radio specific colors */
@@ -60,6 +61,38 @@ body {
 .border-print-purple {
   border: 2px solid var(--color-republic-purple);
   box-shadow: 3px 3px 0px var(--color-republic-purple);
+}
+
+.border-print-regional {
+  border: 2px solid var(--color-republic-yellow);
+  box-shadow: 3px 3px 0px var(--color-republic-yellow);
+}
+
+.hand-play-button {
+  position: relative;
+  border: 1.5px solid #22201c;
+  background-color: #22201c;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='146' height='146'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.16' filter='url(%23n)'/%3E%3C/svg%3E");
+  color: #f7ebd2;
+  font: 700 0.84rem/1 "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  letter-spacing: 0.18em;
+  text-indent: 0.18em;
+}
+
+.hand-play-button::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid #eddbb677;
+  pointer-events: none;
+}
+
+.hand-play-button:enabled:hover {
+  background-color: #b52b26;
+}
+
+.hand-play-button:enabled:active {
+  transform: translateY(2px);
 }
 
 .bg-halftone {
@@ -154,8 +187,8 @@ body {
 
 .archive-tab {
   position: relative;
-  flex: 0 0 auto;
-  min-width: 126px;
+  flex: 0 1 126px;
+  min-width: max-content;
   height: 40px;
   margin-left: -12px;
   padding: 0 16px;
@@ -173,11 +206,12 @@ body {
   margin-left: 0;
 }
 
-.archive-tab:nth-child(1) { z-index: 4; }
-.archive-tab:nth-child(2) { z-index: 3; }
-.archive-tab:nth-child(3) { z-index: 2; }
-.archive-tab:nth-child(4) { z-index: 1; }
-.archive-tab:nth-child(5) { z-index: 0; }
+.archive-tab:nth-child(1) { z-index: 5; }
+.archive-tab:nth-child(2) { z-index: 4; }
+.archive-tab:nth-child(3) { z-index: 3; }
+.archive-tab:nth-child(4) { z-index: 2; }
+.archive-tab:nth-child(5) { z-index: 1; }
+.archive-tab:nth-child(6) { z-index: 0; }
 
 .archive-tab::after {
   content: '';
@@ -560,6 +594,26 @@ body {
 .law-page__card--interactive:focus-visible {
   outline: 2px solid var(--law-morado);
   outline-offset: 2px;
+}
+
+/* Leave room for the full-width rights row on shorter desktop displays. */
+@media (min-width: 768px) and (max-height: 900px) {
+  .law-page__summary {
+    padding-block: clamp(4px, 5vh - 32px, 12px);
+  }
+
+  .law-page__summary-icon {
+    width: clamp(56px, 8vh, 60px);
+  }
+
+  .law-page__summary-title,
+  .law-page__summary-line {
+    margin-top: clamp(2px, 3vh - 20px, 6px);
+  }
+
+  .law-page__summary-effect {
+    padding-top: clamp(2px, 4vh - 27px, 8px);
+  }
 }
 
 .law-page__card--current {

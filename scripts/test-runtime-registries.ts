@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { REGIONAL_ELECTION_EVENTS } from '../src/game/regional/electionEvents';
+import { AUTONOMY_EVENTS } from '../src/game/regional/autonomy';
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
@@ -71,6 +73,8 @@ const authoredEventIds = [
   ...literalAuthoredEventIds,
   ...coalitionDissolutionEvents.map(event => event.id),
   ...Object.values(LABOR_PRESSURE_RESULT_EVENTS).map(event => event.id),
+  ...REGIONAL_ELECTION_EVENTS.map(event => event.id),
+  ...AUTONOMY_EVENTS.map(event => event.id),
 ];
 
 assert.equal(new Set(authoredEventIds).size, authoredEventIds.length, 'Authored GameEvent ids must be unique.');

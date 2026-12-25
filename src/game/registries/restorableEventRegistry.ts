@@ -1,4 +1,6 @@
 import type { GameEvent } from '../types';
+import { REGIONAL_ELECTION_EVENTS } from '../regional/electionEvents';
+import { AUTONOMY_EVENTS } from '../regional/autonomy';
 import * as elections1931Definitions from '../events/elections_1931_results';
 import * as elections1933Definitions from '../events/elections_1933';
 import * as casasViejasDefinitions from '../events/casas_viejas';
@@ -82,6 +84,8 @@ export const RESTORABLE_EVENT_REGISTRY: GameEvent[] = mergeRegistryDefinitions('
   ...eventDefinitionsFrom(cntThirdCongressDefinitions),
   ...eventDefinitionsFrom(cntFourthCongressDefinitions),
   ...Object.values(LABOR_PRESSURE_RESULT_EVENTS),
+  ...REGIONAL_ELECTION_EVENTS,
+  ...AUTONOMY_EVENTS,
   // 经济改造：结果/失败/中间事件（`condition: () => false`，只由日志管线或卡牌选项推入），
   // 加上四个"可还原但不可调度"的开始事件（见 RESTORABLE_ONLY_EVENT_IDS 的说明）。
   ...economyRestorableEvents(),

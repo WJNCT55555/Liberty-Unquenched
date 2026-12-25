@@ -1,5 +1,6 @@
 import { AssassinationTarget, Card, Faction, GameEvent, GameState, SocialClass } from '../types';
 import { randomChance } from '../rules/rng';
+import { governmentAfterZamora } from '../rules/characterAvailability';
 import {
   adjustClassSupport,
   adjustFactionDissent,
@@ -97,6 +98,7 @@ const TARGETS: Record<TargetId, TargetDef> = {
 
       return {
         francoStatus: 'dead',
+        francoAfricaControl: false,
         coupProgress: clampPercent((s.coupProgress || 0) - 20),
         factions,
         stats: {
@@ -142,6 +144,7 @@ const TARGETS: Record<TargetId, TargetDef> = {
     success: (s: GameState): Partial<GameState> => {
       return {
         queipoStatus: 'dead',
+        queipoRamonRecruited: false,
         coupProgress: clampPercent((s.coupProgress || 0) - 10),
         stats: {
           ...s.stats,
@@ -335,12 +338,7 @@ const TARGETS: Record<TargetId, TargetDef> = {
         // Reuse the impeachment flag: it disables the impeachment card and lets the
         // presidential election chain trigger automatically next month.
         isPresidentImpeached: true,
-        government: {
-          ...s.government,
-          // Martinez Barrio served as interim president during the presidential election process.
-          president: 'Diego Martínez Barrio',
-          presidentZh: '迭戈·马丁内斯·巴里奥'
-        },
+        government: governmentAfterZamora(s.government),
         partyRelations: {
           ...s.partyRelations,
           PSOE: clampRelation((s.partyRelations.PSOE || 0) - 5),

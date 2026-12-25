@@ -110,7 +110,7 @@ const youthMilitiaMonthlyEffect = (organizationId: OrganizationId) => (state: Ga
   if (!activeTarget) return {};
 
   const pool = state.armedForces.entityPools[activeTarget.entityId];
-  if (!pool) return {};
+  if (!pool || pool.status === 'integrated' || pool.status === 'defeated') return {};
 
   return {
     armedForces: {
@@ -172,7 +172,7 @@ export const ORGANIZATION_DEFINITIONS: OrganizationDefinition[] = [
     id: 'FIJL',
     abbreviation: 'FIJL',
     name: 'Federación Ibérica de Juventudes Libertarias',
-    nameZh: '伊比利亚自由青年联合会',
+    nameZh: '伊青联',
     type: 'youth',
     owner: 'CNT_FAI',
     icon: '/img/Organization/FIJL_Emblempng.png',
@@ -182,7 +182,7 @@ export const ORGANIZATION_DEFINITIONS: OrganizationDefinition[] = [
     monthlyEffectText: 'No monthly effect.',
     monthlyEffectTextZh: '暂无月度效果。',
     capabilityText: 'Enables the FIJL action card.',
-    capabilityTextZh: '可使用 FIJL 行动卡牌。',
+    capabilityTextZh: '可使用伊青联行动卡牌。',
   },
   {
     id: 'ML',
@@ -291,6 +291,12 @@ export const ORGANIZATION_DEFINITIONS: OrganizationDefinition[] = [
     type: 'political', owner: 'ERC', defaultEstablished: { '1931': true, '1933': true, '1936': true },
     defaultEstablishedAt: { '1931': { year: 1931, month: 3 }, '1933': { year: 1931, month: 3 }, '1936': { year: 1931, month: 3 } }, uiVisibility: 'internal',
     monthlyEffectText: 'No monthly effect.', monthlyEffectTextZh: '暂无月度效果。',
+  },
+  {
+    id: 'LC', abbreviation: 'LC', name: 'Lliga Regionalista / Lliga Catalana', nameZh: '地区联盟 / 加泰罗尼亚联盟',
+    icon: '/img/Party/LC.svg',
+    type: 'political', owner: 'LC', defaultEstablished: { '1931': true, '1933': true, '1936': true },
+    uiVisibility: 'internal', monthlyEffectText: 'No monthly effect.', monthlyEffectTextZh: '暂无月度效果。',
   },
   {
     id: 'PRR', abbreviation: 'PRR', name: 'Partido Republicano Radical', nameZh: '激进共和党',
@@ -702,10 +708,14 @@ export const normalizeOrganizationState = (state: GameState): GameState => {
   if (!organizations.RE) organizations.RE = getDefaultOrganizationState(state.scenario).RE;
   ORGANIZATION_DEFINITIONS.forEach((definition) => {
     const current = organizations[definition.id];
+    // Older versions remobilized some excluded parties' militias after victory.
+    const disband = state.postwarSettlement?.partyPolicy && definition.type === 'militia'
+      && current?.established && definition.owner !== 'CNT_FAI'
+      && state.republicanPartyStatus?.[definition.owner] === 'excluded';
     organizations[definition.id] = {
       ...(current || {}),
       established: current?.established === true,
-      status: current?.status || (current?.established === true ? 'active' : 'unformed'),
+      status: disband ? 'dissolved' : current?.status || (current?.established === true ? 'active' : 'unformed'),
       ...(current?.established && !current.establishedAt && definition.defaultEstablishedAt?.[state.scenario]
         ? { establishedAt: definition.defaultEstablishedAt[state.scenario] }
         : {}),
@@ -716,7 +726,7 @@ export const normalizeOrganizationState = (state: GameState): GameState => {
   FLAG_BACKED_ORGANIZATIONS.forEach(([organizationId, flag]) => {
     if (state[flag] !== true) return;
     const current = organizations[organizationId];
-    if (current?.established) return;
+    if (current?.established || current?.status === 'dissolved') return;
     organizations[organizationId] = {
       ...(current || {}),
       established: true,
@@ -820,10 +830,11 @@ export const getDefaultArmedEntityPools = (): Record<ArmedEntityId, ArmedEntityP
  * civil war actually mobilizes.
  */
 export const activateCivilWarOrganizations = (state: GameState): Partial<GameState> => {
-  if (state.year < 1936 || state.civilWarStatus === 'not_started') return {};
+  if (state.year < 1936 || state.civilWarStatus !== 'ongoing') return {};
 
   const organizations = { ...(state.organizations || {}) } as OrganizationStateMap;
   const form = (id: OrganizationId) => {
+    if (organizations[id]?.status === 'dissolved' || organizations[id]?.status === 'integrated') return;
     organizations[id] = {
       ...(organizations[id] || {}),
       established: true,
@@ -832,21 +843,21 @@ export const activateCivilWarOrganizations = (state: GameState): Partial<GameSta
     };
   };
 
-  if (organizations.PSOE?.established && organizations.UGT?.established) form('PSOE_MILITIA');
-  if (organizations.MAOC?.established) {
+  if (isOrganizationActive(state, 'PSOE') && isOrganizationActive(state, 'UGT')) form('PSOE_MILITIA');
+  if (isOrganizationEstablished(state, 'MAOC')) {
     form('FIFTH_REGIMENT');
     organizations.MAOC = { ...organizations.MAOC, status: 'integrated' };
   }
   if (isOrganizationActive(state, 'POUM') && state.poum_founded && !state.republicanPartyStatus?.POUM) form('POUM_MILITIA');
   if (isOrganizationActive(state, 'CT')) form('REQUETE_MILITIA');
-  if (organizations.FE?.established) form('FALANGE_MILITIA');
+  if (isOrganizationActive(state, 'FE')) form('FALANGE_MILITIA');
 
   // Regional and foreign formations are delayed even after the initial setup.
   if (state.year > 1936 || (state.year === 1936 && state.month >= 8)) {
-    if (organizations.PNV?.established) form('EUZKO_GUDAROSTEA');
+    if (isOrganizationActive(state, 'PNV')) form('EUZKO_GUDAROSTEA');
   }
   if (state.year > 1936 || (state.year === 1936 && state.month >= 9)) {
-    if (organizations.PCE?.established) form('INTERNATIONAL_BRIGADES');
+    if (isOrganizationActive(state, 'PCE')) form('INTERNATIONAL_BRIGADES');
   }
   if (state.year > 1936 || (state.year === 1936 && state.month >= 12)) form('ITALIAN_CTV');
 
@@ -854,6 +865,7 @@ export const activateCivilWarOrganizations = (state: GameState): Partial<GameSta
   ORGANIZATION_DEFINITIONS.forEach((definition) => {
     if (!definition.armedEntityId || !isOrganizationActive({ organizations }, definition.id)) return;
     const existing = pools[definition.armedEntityId] || EMPTY_POOL(definition.armedEntityId, definition.id, definition.owner);
+    if (existing.status === 'integrated' || existing.status === 'defeated') return;
     pools[definition.armedEntityId] = {
       ...existing,
       organizationId: definition.id,
@@ -902,7 +914,7 @@ export const adjustMilitiaManpower = (
 ): Partial<GameState> => {
   const existingPool = state.armedForces.entityPools[entityId]
     || getDefaultArmedEntityPools()[entityId];
-  if (!existingPool) return {};
+  if (!existingPool || existingPool.status === 'integrated' || existingPool.status === 'defeated') return {};
   const nextValue = Math.max(0, existingPool.manpower + delta);
   return {
     armedForces: {

@@ -320,8 +320,8 @@ export const negotiateUSAEvent: GameEvent = {
     {
       text: 'Send Ramón Franco on an aviation diplomacy tour of Latin America',
       textZh: '让拉蒙·弗朗哥出访拉美',
-      subtitle: 'The hero Aviator is immensely popular, breaking his brother (Francisco)’s narrative of orthodox Catholic authority.',
-      subtitleZh: '航空英雄身份在美洲极具号召力，借此打破其兄长(弗朗哥)的"天主教正统"政治宣传',
+      subtitle: 'The aviator’s popularity in the Americas gives the Republic a voice against conservative propaganda.',
+      subtitleZh: '借助这位飞行员在美洲的声望，为共和国争取支持，回应保守派的宣传。',
       condition: (state) => state.relations.usa >= 30,
       unavailableSubtitle: () => 'Requires USA relations >= 30.',
       unavailableSubtitleZh: () => '美西关系低于30，出访缺乏外交基础',

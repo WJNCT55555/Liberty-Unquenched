@@ -5,6 +5,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { ProvinceMap } from './ProvinceMap';
+import { mapRegionOfProvince } from '../game/regional/territories';
+import { RegionalModal } from '../components/RegionalModal';
 import { useGameActions, useGameSelector, useMapRuntimeState } from '../game/GameContext';
 import { areRecruitmentPoolViewsEqual, selectMapRecruitmentPools } from '../game/selectors';
 import { Sidebar } from './Sidebar';
@@ -21,6 +23,8 @@ export const MapView: React.FC = () => {
   const provinces = gameState.provinces;
   const armies = gameState.armies;
   const selectedProvinceId = gameState.mapSelectedProvinceId;
+  const [showRegions, setShowRegions] = useState(false);
+  const region = selectedProvinceId ? mapRegionOfProvince(selectedProvinceId) : undefined;
   const selectedArmyId = gameState.mapSelectedArmyId;
   const selectedArmyIds = gameState.mapSelectedArmyIds;
   const playerFaction = getPlayerMapFaction(gameState);
@@ -112,6 +116,10 @@ export const MapView: React.FC = () => {
               {isZh ? '战争形势概览' : 'War Summary'}
             </button>
           )}
+          {region && <button className="px-3 py-1.5 bg-[#265747] text-paper text-xs font-bold" onClick={() => setShowRegions(true)}>
+            {isZh ? '地区议事' : 'Regional affairs'}
+          </button>}
+          {showRegions && region && <RegionalModal initial={region} close={() => setShowRegions(false)}/>}
           <button
             onClick={() => dispatch({ type: 'TOGGLE_MAP_VIEW' })}
             className="px-3 py-1.5 bg-ink text-paper text-[10px] uppercase tracking-wider font-bold border border-ink hover:bg-paper hover:text-ink transition-colors cursor-pointer shadow-sm"

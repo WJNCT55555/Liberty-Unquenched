@@ -27,6 +27,7 @@ const PARTY_ICON_FILES: Partial<Record<Party | 'CNT_FAI', string>> = {
   CT: 'CT.png',
   DLR: 'DLR.png',
   ERC: 'ERC.png',
+  LC: 'LC.svg',
   FE: 'FE.png',
   IR: 'IR.png',
   PCE: 'PCE.png',
@@ -250,7 +251,7 @@ export const DomesticPoliticsModal: React.FC<Props> = ({ isOpen, onClose, state,
       );
 
 
-  const allParties = ['POUM', 'PCE', 'PSOE', 'PS', 'ERC', 'IR', 'UR', 'PNV', 'PRR', 'DLR', 'AP', 'RE', 'CT', 'FE', 'CNT_FAI'] as const;
+  const allParties = ['POUM', 'PCE', 'PSOE', 'PS', 'ERC', 'IR', 'UR', 'PNV', 'PRR', 'DLR', 'LC', 'AP', 'RE', 'CT', 'FE', 'CNT_FAI'] as const;
   const presentParties = allParties.filter(p => isRepublicanPartyPresent(state, p));
   const activeCoalitionId = state.rulingCoalition;
   const activeCoalitionDef = activeCoalitionId ? COALITION_DEFS.find(c => c.id === activeCoalitionId) : null;

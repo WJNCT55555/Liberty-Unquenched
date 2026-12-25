@@ -18,8 +18,8 @@ export const formationOfIzquierdaRepublicana: GameEvent = {
   ),
   title: 'Acción Republicana Becomes Izquierda Republicana',
   titleZh: '共和行动改组为共和左翼',
-  description: 'Acción Republicana and its allied republican forces have reorganized as Izquierda Republicana. The change of name marks a broader left-republican coalition, but it remains the same political force in our simulation.',
-  descriptionZh: '共和行动及其共和派盟友完成改组，成立共和左翼。名称变化代表更广泛的左翼共和主义联合，但在本游戏中仍属于同一个党派身份。',
+  description: 'Acción Republicana, the Galician Republican Party (PRG) and their allies have formed Izquierda Republicana (IR). IR takes over the PRG list in Galicia and retains any seats it holds until the next election. The Galicianist Party (PG) keeps its own list.',
+  descriptionZh: '共和行动、加利西亚共和党（PRG）及其盟友合组共和左翼（IR）。在加利西亚，IR 将接替 PRG 参选，并承接其已有议席，任期不变。加利西亚主义党（PG）保留自己的地方名单。',
   options: [
     {
       text: 'Recognize the new republican left.',

@@ -1,5 +1,6 @@
 import type { GameState, Party, SocialClass } from '../types';
 import { ORGANIZATION_DEFINITIONS } from '../organizations';
+import { eligibleMinisters } from '../politicalEligibility';
 import { adjustClassSupport, updateCoalitions } from '../utils';
 
 /**
@@ -11,12 +12,12 @@ import { adjustClassSupport, updateCoalitions } from '../utils';
 
 export const ALL_PARTIES: Party[] = [
   'POUM', 'PCE', 'PSOE', 'PS', 'ERC', 'IR', 'UR', 'PNV', 'PRR', 'DLR',
-  'AP', 'RE', 'CT', 'FE', 'FET', 'PRRevS',
+  'AP', 'RE', 'CT', 'FE', 'FET', 'PRRevS', 'LC',
 ];
 
 export const RIGHT_WING_PARTIES: Party[] = ['PRR', 'DLR', 'AP', 'RE', 'CT', 'FE'];
 export const LEFT_REPUBLICAN_PARTIES: Party[] = ['IR', 'UR'];
-export const REGIONAL_PARTIES: Party[] = ['PNV', 'ERC'];
+export const REGIONAL_PARTIES: Party[] = ['PNV', 'ERC', 'LC'];
 
 /** Move one party's class support into another before the source is outlawed. */
 export const mergePartySupport = (
@@ -60,6 +61,7 @@ export const excludeParties = (
     if (current?.established) organizations.PRRevS = { ...current, status: 'dissolved' };
   }
 
-  const next = { ...state, republicanPartyStatus, organizations } as GameState;
-  return { republicanPartyStatus, organizations, activeCoalitions: updateCoalitions(next) };
+  const next = { ...state, republicanPartyStatus, organizations };
+  next.ministers = eligibleMinisters(next);
+  return { republicanPartyStatus, organizations, ministers: next.ministers, activeCoalitions: updateCoalitions(next) };
 };

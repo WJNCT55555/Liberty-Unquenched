@@ -1,6 +1,7 @@
 import type { GameEvent } from '../types';
 import { adjustClassSupport, adjustFactionDissents } from '../utils';
-import { isOrganizationEstablished, setOrganizationEstablished } from '../organizations';
+import { setOrganizationEstablished } from '../organizations';
+import { canPreparePrrevs, hasPestana } from '../rules/prrevs';
 
 const prrevsMeta = {
   category: 'cnt' as const,
@@ -15,18 +16,15 @@ export const formationOfPRRevS: GameEvent = {
   id: 'formation_of_prrevs',
   meta: prrevsMeta,
   condition: (state) => {
-    const pestanaActive = state.activeAdvisors.some(a => a?.id === 'Ángel Pestaña');
     // After a deferral, the PRRevS question can be raised again three months later.
     const deferred = state.prrevsDeferralDate;
     const deferralElapsed = !deferred ||
       (state.year * 12 + state.month) - (deferred.year * 12 + deferred.month) >= 3;
-    return pestanaActive &&
+    return canPreparePrrevs(state) && hasPestana(state) &&
       state.stats.bureaucratization >= 50 &&
       state.cntStance === 'govern' &&
       state.factions.Treintistas.influence > 60 &&
       state.prrevsConstructionLevel >= 4 &&
-      !isOrganizationEstablished(state, 'PRRevS') &&
-      !state.prrevsAbandoned &&
       deferralElapsed;
   },
   repeatable: true,
@@ -42,6 +40,7 @@ export const formationOfPRRevS: GameEvent = {
       subtitle: 'We must adapt to survive. The PRRevS will be our political arm.',
       subtitleZh: '我们必须适应才能生存。PRRevS 将成为我们的政治臂膀。',
       effect: (state) => {
+        if (!canPreparePrrevs(state)) return {};
         let newClasses = state.classes;
         newClasses = adjustClassSupport(newClasses, 'Obreros', 'CNT_FAI', -15);
         newClasses = adjustClassSupport(newClasses, 'Braceros', 'CNT_FAI', -10);
@@ -68,6 +67,7 @@ export const formationOfPRRevS: GameEvent = {
       subtitle: 'Set the party project aside; the PRRevS question can be raised again in three months.',
       subtitleZh: '暂时搁置建党计划，三个月后可再次讨论成立 PRRevS。',
       effect: (state) => {
+        if (!canPreparePrrevs(state)) return {};
         return {
           factions: adjustFactionDissents(state.factions, { Treintistas: 10 }),
           prrevsDeferralDate: { year: state.year, month: state.month },
@@ -81,6 +81,7 @@ export const formationOfPRRevS: GameEvent = {
       subtitle: 'Reject the PRRevS permanently; the question will never be raised again.',
       subtitleZh: '永远拒绝成立 PRRevS；此事将不再被提起。',
       effect: (state) => {
+        if (!canPreparePrrevs(state)) return {};
         return {
           factions: adjustFactionDissents(state.factions, { Faistas: -5, Puristas: -5 }),
           prrevsDeferralDate: undefined,

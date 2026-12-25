@@ -1,6 +1,5 @@
 import type { GameEvent } from '../types';
-import { isAtOrAfter } from '../utils';
-import { changeLaws } from '../rules/lawChange';
+import { canReviewStatutes, grantAutonomy } from '../regional/autonomy';
 
 const lawMeta = {
   category: 'politics' as const,
@@ -12,7 +11,9 @@ export const cataloniaAutonomy1932: GameEvent = {
   id: 'catalonia_autonomy_1932',
   meta: lawMeta,
   date: { year: 1932, month: 9 },
-  condition: (state) => isAtOrAfter(state, 1932, 9) && state.government.type === 'Republican-Socialist Cabinet',
+  condition: state => state.year === 1932 && state.month === 9 && canReviewStatutes(state)
+    && state.government.type === 'Republican-Socialist Cabinet'
+    && state.regionalStatuses.catalonia === 'direct' && state.regions.catalonia.stage === 'referendum',
   title: 'Estatuto de Autonomía de Cataluña de 1932',
   titleZh: '1932年加泰罗尼亚自治法令',
   description: 'The Cortes Generales of the Spanish Republic has approved the Statute of Autonomy of Catalonia (Estatuto de Nuria). This landmark legislation establishes the Generalitat of Catalonia as the regional self-governing body, featuring its own parliament, executive council, and special jurisdiction over local finance, civil law, and police. While Catalan is recognized as a co-official language alongside Castilian, the statute has sparked immense pride in Barcelona, and deep resentment among centralist conservatives.',
@@ -21,20 +22,9 @@ export const cataloniaAutonomy1932: GameEvent = {
     {
       text: 'A victory for regional autonomy and federalism under the Republic.',
       textZh: '地方自治与联邦主义在共和国治下结出的胜利果实。',
-      effect: (state) => ({
-        regionalStatuses: {
-          ...state.regionalStatuses,
-          catalonia: 'autonomy'
-        },
-        partyRelations: {
-          ...state.partyRelations,
-          ERC: Math.min(100, (state.partyRelations.ERC || 0) + 15)
-        },
-        domesticPolicy: {
-          ...state.domesticPolicy,
-          ...changeLaws(state, { language_policy: 'up' })
-        }
-      })
+      subtitle: 'ERC relations +15. Language policy +1 level. The first election is due in November.',
+      subtitleZh: 'ERC 关系 +15，语言政策提升 1 级。首届议会选举定于 11 月举行。',
+      effect: state => grantAutonomy(state, 'catalonia')
     }
   ]
 };

@@ -6,7 +6,7 @@ import { isJournalCompleted } from '../rules/economyReforms';
  * 战时统筹路线（docs/经济改造方案.md §5.5）。
  *
  * 开始事件 `economy_wartime_route_choice` **只有一个选项，一次激活两条战时日志**：
- * 谁先完成谁就把对方判为失败——这是本方案唯一的硬互斥。
+ * 先达标的一方胜出，同月达标时由路线争论事件裁决。
  */
 export const economyWarEffortJournal: JournalEntryDef = {
   id: 'journal_economy_war_effort',
@@ -18,8 +18,8 @@ export const economyWarEffortJournal: JournalEntryDef = {
   successConditionZh: '没收私营银行储蓄 1 次、战时农业强制征发 1 次、家庭口粮本配给 1 次、战时外贸垄断推进 2 次。',
   successEffectDesc: 'The coordination committees hold: the Republic regains executive capacity and the war economy holds together.',
   successEffectDescZh: '统筹委员会站稳了：共和国重新获得执行力，战时经济得以维系。',
-  failureCondition: 'The Revolutionary War route completes first (the two wartime routes exclude each other)',
-  failureConditionZh: '「革命军事化」路线先完成（战时两条路线互斥）',
+  failureCondition: 'Revolutionary Militarization meets its targets first or wins the vote in a tie.',
+  failureConditionZh: '革命军事化先达标，或在同月达标后的表决中胜出。',
   failureEffectDesc: 'The coordination committees are absorbed into the military apparatus.',
   failureEffectDescZh: '统筹委员会被并入军事机构。',
   hasProgress: true,

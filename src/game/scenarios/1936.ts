@@ -4,6 +4,7 @@
  * start opens directly into the mobilization chain.
  */
 import { SCENARIO_1936_CLASSES } from '../parties';
+import { createRegionalStatuses } from '../regional/model';
 import { getDefaultOrganizationState } from '../organizations';
 import { getDefaultUnionShare } from '../unions';
 import type { ScenarioDefinition } from './types';
@@ -51,7 +52,7 @@ export const SCENARIO_1936: ScenarioDefinition = {
   // February 1936 Cortes: 473 seats; the Popular Front majority.
   cortes: {
     PSOE: 99, IR: 87, UR: 37, ERC: 36, PCE: 17, POUM: 1, PS: 2, AP: 88, RE: 12, CT: 10,
-    FE: 0, PRR: 5, PNV: 10, DLR: 0, Other: 69, PRRevS: 0,
+    FE: 0, PRR: 5, PNV: 10, DLR: 0, LC: 12, Other: 57, PRRevS: 0,
   },
 
   classes: SCENARIO_1936_CLASSES,
@@ -64,8 +65,7 @@ export const SCENARIO_1936: ScenarioDefinition = {
    * Azaña presidency only advances land-reform progress. The July 1933 Public
    * Order Law is therefore still the regime in force here, at level 1.
    *
-   * The 1932 Divorce Law is included in the 1933 replay (womens_rights 1->2),
-   * so this 1936 start inherits level 2 rather than replaying the 1932 event.
+   * The 1932 Divorce Law remains in force from the 1933 start.
    *
    * `land_reform_progress` stays at 0 for the same reason as in 1933: the
    * land-reform journal is inactive when a scenario opens.
@@ -84,7 +84,8 @@ export const SCENARIO_1936: ScenarioDefinition = {
     min_wage: 0,
     workplace_safety: 0,
     political_rights: 2,
-    womens_rights: 2,
+    abortion_rights: 0,
+    divorce_rights: 1,
     religion_policy: 2,
     education_institutions: 1,
     language_policy: 1,
@@ -127,11 +128,11 @@ export const SCENARIO_1936: ScenarioDefinition = {
     isCedaRadicalDissolved: true,
     // The Cortes has already been dissolved twice and the president replaced.
     dissolutionCount: 2,
-    impeachPresidentAvailable: true,
+    impeachPresidentAvailable: false,
     isPresidentImpeached: true,
     presidentElectionSeen: true,
     pceAcceptsComintern: true,
-    coupSystemActive: true,
+    coupSystemActive: false,
   },
 
   // July 1936 militia levels, used by the direct civil-war start.
@@ -144,13 +145,7 @@ export const SCENARIO_1936: ScenarioDefinition = {
     falange_first_line: 10000,
   },
 
-  regionalStatuses: {
-    andalusia: 'direct',
-    catalonia: 'autonomy',
-    basque: 'direct',
-    galicia: 'direct',
-    asturias: 'direct',
-  },
+  regionalStatuses: createRegionalStatuses({ catalonia: 'autonomy' }),
 
   superEvent: 'spanish_civil_war',
 };

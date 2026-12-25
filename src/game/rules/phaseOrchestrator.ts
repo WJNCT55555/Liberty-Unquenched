@@ -5,6 +5,8 @@ import { getJournalEntryDef } from '../journal';
 import { activateCivilWarOrganizations, isOrganizationEstablished } from '../organizations';
 import { finishPlayerMapTurn } from '../reducers/mapReducer';
 import { calculateMonthlyIncome } from './income';
+import { removeUnavailableAdvisors } from './characterAvailability';
+import { normalizeCoupState } from './republicCrisis';
 import {
   applyMonthlyPoliticalMaintenance,
   calculateMonthlyEventQueue,
@@ -19,10 +21,16 @@ import {
 import { hasMandatoryMayDaysEvent, isMayDaysEvent } from './mayDays';
 import { getAnnualEconomicImpulse } from './annualEconomicImpulse';
 import { WARTIME_EVENT_ID } from './wartimeCoalition';
+import {
+  getWartimeEconomyVerdict, isWartimeEconomyJournal, settleWartimeEconomy,
+} from './wartimeEconomy';
+import { economyWartimeRouteDebate } from '../events/economy/wartime_route_debate';
 import { adjustMilitarization, INTERNATIONAL_BRIGADES_MILITARIZATION_GAIN } from './militarization';
 import { MAP_RUNTIME_HELPERS } from './mapRuntime';
 import { checkWarStatus } from './warStatus';
 import { settleLaborPressure } from './laborPressure';
+import { advanceAutonomy } from '../regional/autonomy';
+import { advanceRegionalElections, isRegionalEvent } from '../regional/electionEvents';
 import { LABOR_PRESSURE_RESULT_EVENTS } from '../events/labor_pressure';
 
 export interface PhaseOrchestratorDependencies {
@@ -45,6 +53,9 @@ export const advancePhase = (
   dependencies: PhaseOrchestratorDependencies = DEFAULT_PHASE_ORCHESTRATOR_DEPENDENCIES,
 ): GameState => {
   let newState = state;
+  if (isRegionalEvent(state.currentEvent) || state.pendingEvents.some(isRegionalEvent)) return state;
+  if (state.currentEvent?.id === economyWartimeRouteDebate.id
+    || state.pendingEvents.some(event => event.id === economyWartimeRouteDebate.id)) return state;
   if (hasMandatoryMayDaysEvent(state) || state.currentEvent?.id === WARTIME_EVENT_ID || state.currentEvent?.id === 'wartime_power_arrangement_result'
     || state.pendingEvents.some(event => event.id === WARTIME_EVENT_ID)) return state;
   const isZh = state.language === 'zh';
@@ -77,11 +88,11 @@ export const advancePhase = (
     let newIntBrigadesFormed = state.internationalBrigadesFormed;
 
     const internationalBrigadesWindow = nextYear > 1936 || (nextYear === 1936 && nextMonth >= 9);
-    if (state.civilWarStatus !== 'not_started' && internationalBrigadesWindow && state.relations.internationalSocialists > 60) {
+    if (state.civilWarStatus === 'ongoing' && internationalBrigadesWindow && state.relations.internationalSocialists > 60) {
       newIntBrigadesFormed = true;
     }
 
-    if (newIntBrigadesFormed) {
+    if (newIntBrigadesFormed && state.civilWarStatus === 'ongoing') {
       let baseIncrease = 1000;
       if (state.difficulty === 'easy' || state.difficulty === 'sandbox') baseIncrease = 2000;
       else if (state.difficulty === 'hard') baseIncrease = 500;
@@ -128,10 +139,10 @@ export const advancePhase = (
         ? [...monthlyMapStage.supplyMessages, ...(state.mapHistory ?? [])]
         : state.mapHistory,
     };
-    tempState = {
+    tempState = removeUnavailableAdvisors({
       ...tempState,
       ...activateCivilWarOrganizations(tempState),
-    };
+    });
 
     // PCE 独立路线的一次性跃升（设计文档 §7）：国际纵队正式成军的那一个月，
     // `intl` 军事化率 +8。判的是**跃迁**而不是布尔值本身，所以只会发生一次。
@@ -177,6 +188,7 @@ export const advancePhase = (
       tempState = { ...tempState, pendingEvents: [resultEvent, ...tempState.pendingEvents] };
     }
 
+    tempState = advanceAutonomy(tempState);
     let newJournal = JSON.parse(JSON.stringify(state.journal || {}));
 
     Object.keys(newJournal).forEach(journalId => {
@@ -198,7 +210,9 @@ export const advancePhase = (
       }
     }
 
+    const economyVerdict = getWartimeEconomyVerdict(tempState);
     Object.keys(newJournal).forEach(journalId => {
+      if (economyVerdict && isWartimeEconomyJournal(journalId)) return;
       const entryState = newJournal[journalId];
       const def = getJournalEntryDef(journalId);
       if (!def || !def.checkStatus) return;
@@ -223,6 +237,14 @@ export const advancePhase = (
       const nextPendingEvents = queueJournalOutcomeEvent(tempState, outcomeEvent);
       if (nextPendingEvents) tempState = { ...tempState, pendingEvents: nextPendingEvents };
     });
+
+    tempState = { ...tempState, journal: newJournal };
+    if (economyVerdict === 'debate') {
+      const pendingEvents = queueJournalOutcomeEvent(tempState, economyWartimeRouteDebate);
+      if (pendingEvents) tempState = { ...tempState, pendingEvents };
+    } else if (economyVerdict) {
+      tempState = { ...tempState, ...settleWartimeEconomy(tempState, economyVerdict, 'month') };
+    }
 
     // --- Core Political Party Alliance System Monthly Processing ---
     tempState = applyMonthlyPoliticalMaintenance(tempState);
@@ -251,7 +273,6 @@ export const advancePhase = (
       phase: 'event',
       currentView: 'standard',
       actionsLeft: 0,
-      journal: newJournal,
       fundraising_timer: Math.max(0, state.fundraising_timer - 1),
       mitin_popular_timer: Math.max(0, (state.mitin_popular_timer || 0) - 1),
       prrevs_campaign_timer: Math.max(0, (state.prrevs_campaign_timer || 0) - 1),
@@ -274,6 +295,7 @@ export const advancePhase = (
       fiscal_policy_timer: Math.max(0, (state.fiscal_policy_timer || 0) - 1),
       aragon_front_timer: Math.max(0, (state.aragon_front_timer || 0) - 1),
       militia_reorg_timer: Math.max(0, (state.militia_reorg_timer || 0) - 1),
+      arms_acquisition_timer: Math.max(0, (state.arms_acquisition_timer || 0) - 1),
       anarchy_tanks_timer: Math.max(0, (state.anarchy_tanks_timer || 0) - 1),
       prepare_revolution_timer: Math.max(0, (state.prepare_revolution_timer || 0) - 1),
       paseo_timer: Math.max(0, (state.paseo_timer || 0) - 1),
@@ -293,7 +315,9 @@ export const advancePhase = (
       hand: [],
       discard: newDiscard,
       forceAsturiasRevolutionNextMonth: false,
+      regionalCooldown: Math.max(0, (state.regionalCooldown ?? 0) - 1),
     };
+    newState = advanceRegionalElections(newState);
   }
-  return dependencies.checkWarStatus(newState, isZh);
+  return normalizeCoupState(dependencies.checkWarStatus(newState, isZh));
 };

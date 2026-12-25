@@ -15,6 +15,7 @@ import { getArmyPoliticalMember } from '../src/game/rules/wartimeCoalition';
 import { calculateMonthlyPolicyEffects } from '../src/game/rules/policy';
 import { getUnionShare, getRightShare } from '../src/game/unions';
 import { isMayDaysEvent } from '../src/game/rules/mayDays';
+import { getAdvisorActionBlock } from '../src/game/rules/advisorActions';
 
 // Clone plain state data while retaining card/event functions. The current
 // post-reducer mutates nested objects, so isolated runs must not share them.
@@ -249,7 +250,7 @@ function run(scenario: '1931' | '1933' | '1936', difficulty: Difficulty, route: 
       const candidates:any[]=[];
       const rng=getRng();setRng({next:()=>0.5});
       const baseline=objective(state);
-      for(const advisor of state.activeAdvisors.filter(Boolean)) for(const action of advisor!.actions) if(action.condition(state)) {
+      for(const advisor of state.activeAdvisors.filter(Boolean)) for(const action of advisor!.actions) if(!getAdvisorActionBlock(state,advisor!.id) && action.condition(state)) {
         if(route==='asturias' && !state.journal.journal_alianza_obrera?.status.match(/active|completed/) && state.year>=1933)continue;
         const input=copy(state),next={...input,...action.effect(input)};
         candidates.push({kind:'advisor',action,advisor:advisor!.id,score:objective(next)-baseline});
@@ -269,7 +270,7 @@ function run(scenario: '1931' | '1933' | '1936', difficulty: Difficulty, route: 
       setRng(rng);candidates.sort((a,b)=>b.score-a.score);
       const best=candidates[0];if(!best) {blocked='no playable hand card/advisor action to spend the remaining AP';break;}
       if(best.kind==='card') dispatch({type:'PLAY_CARD',payload:best.card},{card:best.card.id});
-      else dispatch({type:'RESOLVE_EVENT',payload:s=>({...best.action.effect(s),actionsLeft:s.actionsLeft-1})},{advisor:best.advisor,action:best.action.id});
+      else dispatch({type:'USE_ADVISOR_ACTION',payload:{advisorId:best.advisor,actionId:best.action.id}},{advisor:best.advisor,action:best.action.id});
       resolve();if(blocked)break;
     }
   }

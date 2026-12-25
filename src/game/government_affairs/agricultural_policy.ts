@@ -176,8 +176,8 @@ export const agriculturalPolicy: Card = {
           {
             text: 'Issue family ration books.',
             textZh: '推行家庭口粮本配给',
-            subtitle: 'Wartime only. Every household gets a book; the black market gets a price list. Adds 120 supplies to the war stock.',
-            subtitleZh: '仅限战时。每家一本，黑市得到一份价目表。战时军需 +120 补给。',
+            subtitle: 'During the civil war, register each household for rations. Family ration books +1 (once only), supplies +120. Agricultural policy returns in 6 months.',
+            subtitleZh: '仅限内战期间。逐户登记，凭本领粮。家庭口粮本配给进度 +1（限一次），补给 +120，农业政策冷却 6 个月。',
             condition: (s: GameState) => getEconomyCounter(s, 'family_rationing') < 1
               && s.civilWarStatus === 'ongoing',
             unavailableSubtitle: (s: GameState) => (getEconomyCounter(s, 'family_rationing') >= 1
@@ -186,12 +186,13 @@ export const agriculturalPolicy: Card = {
             unavailableSubtitleZh: (s: GameState) => (getEconomyCounter(s, 'family_rationing') >= 1
               ? '口粮本已经发行。'
               : '仅在内战进行中可用。'),
-            effect: (s: GameState) => {
+            effect: (s: GameState): Partial<GameState> => {
               const warFaction = s.iberianDefense ? MapFaction.IBERIAN_DEFENSE : MapFaction.REPUBLICAN;
               const stock = s.mapResources?.[warFaction];
               return {
                 agricultural_policy_timer: 6,
                 // Ration books redistribute food, not title deeds: no ownership transfer.
+                ...applyEconomicOption(s, 'family_rationing', {}),
                 ...(stock
                   ? {
                       mapResources: {

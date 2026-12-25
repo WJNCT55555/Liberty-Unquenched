@@ -12,10 +12,12 @@
  *   3. this file   — how the two are combined.
  */
 import type { GameState } from '../types';
+import { createRegions } from '../regional/model';
 import { SCHEDULED_EVENT_REGISTRY } from '../registries/scheduledEventRegistry';
 import { initializeStartingCoalition, shouldQueueEvent } from '../utils';
 import { activateCivilWarOrganizations, getDefaultArmedEntityPools } from '../organizations';
 import { activateJournal } from '../rules/journalEvents';
+import { removeUnavailableAdvisors } from '../rules/characterAvailability';
 import { getDefaultArmyFormations, initializeMapState } from '../../map/map_constants';
 import { ECONOMIC_RULES } from '../rules/economy';
 import { getAnnualEconomicImpulse } from '../rules/annualEconomicImpulse';
@@ -58,6 +60,12 @@ export const createScenarioState = (
   const startYear = definition.startYear;
   const startMonth = definition.startMonth;
   const startCivilWarStatus = definition.civilWarStatus;
+  // Never share either campaign's war record with the menu or another new game.
+  const warState: Pick<GameState, 'civilWarStatus' | 'activeWar' | 'wars'> = {
+    civilWarStatus: startCivilWarStatus,
+    activeWar: startCivilWarStatus === 'ongoing' ? 'spanish_civil_war' : null,
+    wars: { spanish_civil_war: startCivilWarStatus, asturias_war: 'not_started' },
+  };
 
   let initialResources = 2;
   let initialArmaments = 1;
@@ -86,7 +94,7 @@ export const createScenarioState = (
     organizations: definition.organizations(),
     year: startYear,
     month: startMonth,
-    civilWarStatus: startCivilWarStatus,
+    ...warState,
     ...startMapState,
   } as GameState;
 
@@ -116,7 +124,7 @@ export const createScenarioState = (
     scenario,
     year: startYear,
     month: startMonth,
-    civilWarStatus: startCivilWarStatus,
+    ...warState,
     generalElectionSchedule: {
       ...definition.generalElectionSchedule,
       lastElectionAt: definition.generalElectionSchedule.lastElectionAt
@@ -179,6 +187,7 @@ export const createScenarioState = (
   let newState: GameState = {
     ...NEUTRAL_STATE,
     ...scenarioFields,
+    regions: createRegions(scenario),
     screen: 'game',
     language,
     difficulty,
@@ -202,6 +211,8 @@ export const createScenarioState = (
   };
 
   if (scenario === '1936') {
+    // The July scenario opens after Calvo Sotelo's death. Earlier campaigns can diverge.
+    newState.calvoSoteloStatus = 'dead';
     // The Fourth Congress (May 1936) already adopted the libertarian-communist
     // blueprint before this July start. The Free Commune journal is therefore
     // already active; there is no opening "land question" event to confirm.
@@ -215,5 +226,5 @@ export const createScenarioState = (
     };
   }
 
-  return initializeStartingCoalition(newState);
+  return initializeStartingCoalition(removeUnavailableAdvisors(newState));
 };

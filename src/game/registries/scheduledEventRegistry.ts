@@ -64,7 +64,7 @@ import { asturiasRevolution } from '../events/asturias_revolution';
 import { andalusiaFireEvent } from '../events/andalusia_fire';
 import { cnt_fourth_congress_0 } from '../events/cnt_fourth_congress';
 import { formationOfIzquierdaRepublicana, formationOfUnionRepublicana } from '../events/republican_party_mergers';
-import { cedaRadicalUnderstanding, nationalCounterrevolutionaryFront } from '../events/electoral_coalition_formations';
+import { cedaRadicalUnderstanding, nationalCounterrevolutionaryFront, popularFrontPact } from '../events/electoral_coalition_formations';
 import {
   economyAfterTheRevolution,
   landCollectivizationStart,
@@ -148,8 +148,7 @@ export const SCHEDULED_EVENT_REGISTRY = defineScheduledEventRegistry([
   formationOfIzquierdaRepublicana,
   formationOfUnionRepublicana,
   laSanjurjada,
-  // 离婚合法化（1932 年 2 月）：女性权利 L1 → L2 的唯一入口。三个剧本通用——
-  // 时代已经到了就按历史推进，不按剧本分叉。
+  // 1932 年 2 月起，已承认离婚权的剧本跳过这条新闻。
   divorceLaw1932,
   jabaliEvent,
   juradosMixtos,
@@ -164,6 +163,7 @@ export const SCHEDULED_EVENT_REGISTRY = defineScheduledEventRegistry([
   workersAllianceAttempt,
   workersAllianceFormation,
   crossroadsUprisingAlliance,
+  popularFrontPact,
   nationalCounterrevolutionaryFront,
   elections1936,
   generalElectionCampaign,

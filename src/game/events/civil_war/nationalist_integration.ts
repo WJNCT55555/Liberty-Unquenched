@@ -28,10 +28,15 @@ export const nationalistFrancoAlignment: GameEvent = {
   id: 'nationalist_franco_alignment', meta,
   condition: state => nationalistChainDue(state, 2) && resolved(state, 'nationalist_provisional_command')
     && !resolved(state, 'nationalist_franco_alignment'),
-  title: 'Franco and the Rebel Command', titleZh: '佛朗哥与叛军指挥权',
-  description: 'The provisional junta reviews Franco’s actual allegiance. Sanjurjo and Mola may command their own forces, but neither can substitute for Franco in a national political unification. His status will be checked again before any decree.',
-  descriptionZh: '临时军政机构核对佛朗哥的实际归属。桑胡尔霍和莫拉可以指挥各自部队，但都不能代替佛朗哥完成全国政治统一；颁令前仍须再次核对其状态。',
-  options: [{ text: 'Confirm his current allegiance.', textZh: '确认他此时的归属。',
+  title: state => state.francoStatus === 'dead' ? 'A Divided Command' : 'Franco and the Rebel Command',
+  titleZh: state => state.francoStatus === 'dead' ? '指挥权之争' : '佛朗哥与叛军指挥权',
+  description: state => state.francoStatus === 'dead'
+    ? 'The provisional junta meets without a clear successor. Regional commanders retain their authority, but no one has secured the support of every faction.'
+    : 'The provisional junta reviews Franco’s allegiance. Local commanders can lead their own forces, but the political factions will only agree to unite if he leads the Nationalists.',
+  descriptionZh: state => state.francoStatus === 'dead'
+    ? '临时军政委员会召开会议，继任人选仍无定论。各地将领依然各管一方，无人能让所有派系信服。'
+    : '临时军政委员会核对佛朗哥的实际归属。各地将领可以指挥各自的部队，但各派只愿在佛朗哥领导国民军时接受政治统一。',
+  options: [{ text: 'Record the balance of power.', textZh: '记录各方的立场。',
     effect: state => nationalistFrancoAlignment.condition?.(state) ? { nationalistIntegration: {
       stage: 'alignment_reported', francoAtReport: francoJoinedNationalists(state) } } : {} }],
 };

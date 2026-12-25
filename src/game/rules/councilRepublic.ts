@@ -18,7 +18,7 @@ export type CouncilSeats = Record<CouncilSeatActor, number>;
 export type OfficeId = keyof Ministers;
 
 const COUNCIL_PARTIES: Exclude<Party, 'PRRevS'>[] = [
-  'POUM', 'PCE', 'PSOE', 'PS', 'ERC', 'IR', 'UR', 'PNV', 'PRR', 'DLR', 'Other',
+  'POUM', 'PCE', 'PSOE', 'PS', 'ERC', 'IR', 'UR', 'PNV', 'PRR', 'DLR', 'LC', 'Other',
 ];
 
 const OFFICES = Object.keys(MINISTER_COSTS) as OfficeId[];
@@ -31,6 +31,7 @@ const PARTY_PRIORITIES: Partial<Record<Exclude<Party, 'PRRevS'>, OfficeId[]>> = 
   UR: ['justice', 'education', 'publicWorks', 'health'],
   ERC: ['education', 'publicWorks', 'labor', 'health', 'commerce'],
   PNV: ['industry', 'interior', 'agriculture', 'finance'],
+  LC: ['industry', 'commerce', 'finance', 'agriculture'],
   PS: ['labor', 'industry', 'commerce'],
   PRR: ['interior', 'finance', 'estado', 'publicWorks'],
   DLR: ['estado', 'justice', 'education'],
@@ -38,7 +39,7 @@ const PARTY_PRIORITIES: Partial<Record<Exclude<Party, 'PRRevS'>, OfficeId[]>> = 
 
 const emptySeats = (): CouncilSeats => ({
   POUM: 0, PCE: 0, PSOE: 0, PS: 0, ERC: 0, IR: 0, UR: 0, PNV: 0,
-  PRR: 0, DLR: 0, AP: 0, RE: 0, CT: 0, FE: 0, FET: 0, Other: 0, CNT: 0,
+  PRR: 0, DLR: 0, LC: 0, AP: 0, RE: 0, CT: 0, FE: 0, FET: 0, Other: 0, CNT: 0,
 });
 
 const allocateLargestRemainder = (

@@ -1,8 +1,9 @@
 import type { GameState, CoalitionState, CoalitionId, CoalitionMember, GovernmentCrisisCause, Party, WartimeGovernmentRoute } from '../types';
 import { COALITION_DEFS } from '../coalitions';
-import { getPartySupport, updatePartySupport } from '../parties';
+import { getPartySupport, PARTY_IDS, updatePartySupport } from '../parties';
 import { isRepublicanPartyEligible, isRepublicanPartyPresent, WARTIME_PARTY_STATUS } from '../politicalEligibility';
 import {
+  canReviewDissolution,
   scheduleElectionAfterCompletedElection,
   scheduleElectionAfterFailedFormation,
   scheduleElectionAfterGovernmentCrisis,
@@ -147,8 +148,7 @@ function establishCoalition(state: GameState, id: CoalitionId, asRuling: boolean
   });
 
   const contributions: Partial<Record<Party, number>> = {};
-  const parties: Party[] = ['POUM', 'PCE', 'PSOE', 'PS', 'ERC', 'IR', 'UR', 'PNV', 'PRR', 'DLR', 'AP', 'RE', 'CT', 'FE', 'Other', 'PRRevS'];
-  parties.forEach(p => { contributions[p] = 80; });
+  PARTY_IDS.forEach(p => { contributions[p] = 80; });
 
   const coalition: CoalitionState = {
     activeId: id,
@@ -282,11 +282,15 @@ export function formRulingCoalitionFromElection(state: GameState, id: CoalitionI
     && !state.activeCoalitions.some(coalition => coalition.activeId === id)
   ) return state;
   const nextState = establishCoalition(state, id, true);
-  return {
+  const seated = {
     ...nextState,
     governmentCrisis: null,
     earlyElectionInProgress: false,
     generalElectionSchedule: scheduleElectionAfterCompletedElection(state),
+  };
+  return {
+    ...seated,
+    impeachPresidentAvailable: state.earlyElectionInProgress && canReviewDissolution(seated),
   };
 }
 
@@ -297,6 +301,7 @@ export function enterCaretakerAfterFailedElection(state: GameState): GameState {
     rulingCoalition: null,
     governmentCrisis: null,
     earlyElectionInProgress: true,
+    impeachPresidentAvailable: false,
     generalElectionSchedule: scheduleElectionAfterFailedFormation(state),
     government: {
       ...state.government,

@@ -11,13 +11,12 @@ const lawMeta = {
 /**
  * 1931 年宪法。
  *
- * 两个选项都在宪法公布时推进同一组法律：政治权利、女性权利、宗教政策与教育制度。
+ * 两个选项都在宪法公布时推进同一组法律：政治权利、宗教政策与教育制度。女性选举权随政治权利变动。
  * 它们是**相对推进**（`up` / `{ up: 2 }`），不是绝对赋值——若玩家世界里某条法律已经
  * 走得更远，宪法新闻不会把它拉回去。法律写入统一走 `rules/lawChange.ts`。
  */
 const CONSTITUTION_LAW_CHANGES = {
   political_rights: 'up',
-  womens_rights: 'up',
   religion_policy: { up: 2 },
   education_institutions: 'up',
 } as const;

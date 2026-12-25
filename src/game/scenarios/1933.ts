@@ -4,6 +4,7 @@
  * Catalonia already holds its autonomy statute.
  */
 import { SCENARIO_1933_CLASSES } from '../parties';
+import { createRegionalStatuses } from '../regional/model';
 import { getDefaultOrganizationState } from '../organizations';
 import { getDefaultUnionShare } from '../unions';
 import type { ScenarioDefinition } from './types';
@@ -52,7 +53,7 @@ export const SCENARIO_1933: ScenarioDefinition = {
   // November 1933 Cortes: 473 seats; the right's victory, CEDA as the largest single bloc.
   cortes: {
     AP: 115, PRR: 102, PSOE: 59, ERC: 17, RE: 14, CT: 20, FE: 1, IR: 5, UR: 1, PNV: 11,
-    DLR: 0, POUM: 0, PCE: 1, PS: 0, Other: 127, PRRevS: 0,
+    DLR: 0, POUM: 0, PCE: 1, PS: 0, LC: 23, Other: 104, PRRevS: 0,
   },
 
   classes: SCENARIO_1933_CLASSES,
@@ -63,9 +64,9 @@ export const SCENARIO_1933: ScenarioDefinition = {
    * actually accumulated by November 1933:
    *   1931-05  Azaña's military reform   army_reform_law 0->1, security_corps_law 0->1
    *   1931-11  Mixed Juries law          union_status 1->2, mixed_jury_cnt_opposed -> true
-   *   1931-12  Constitution of 1931      political_rights 1->2, womens_rights 0->1,
+   *   1931-12  Constitution of 1931      political_rights 1->2,
    *                                      religion_policy 0->2, education_institutions 0->1
-   *   1932-02  Divorce Law              womens_rights 1->2
+   *   1932-02  Divorce Law              divorce_rights 0->1
    *   1932-08  Sanjurjada                land_law 0->1
    *   1932-09  Catalan statute           language_policy 0->1
    *   1933-07  Public Order Law          public_order_law 0->1 (repeals the 1931 Defense Act)
@@ -94,7 +95,8 @@ export const SCENARIO_1933: ScenarioDefinition = {
     min_wage: 0,
     workplace_safety: 0,
     political_rights: 2,
-    womens_rights: 2,
+    abortion_rights: 0,
+    divorce_rights: 1,
     religion_policy: 2,
     education_institutions: 1,
     language_policy: 1,
@@ -156,13 +158,7 @@ export const SCENARIO_1933: ScenarioDefinition = {
     falange_first_line: 1500,
   },
 
-  regionalStatuses: {
-    andalusia: 'direct',
-    catalonia: 'autonomy',
-    basque: 'direct',
-    galicia: 'direct',
-    asturias: 'direct',
-  },
+  regionalStatuses: createRegionalStatuses({ catalonia: 'autonomy' }),
 
   superEvent: null,
 };

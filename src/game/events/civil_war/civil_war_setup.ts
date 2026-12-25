@@ -3,6 +3,7 @@ import { MapFaction, Army } from '../../../map/types_map';
 import { INITIAL_PROVINCES, SPANISH_ARMY_FORMATIONS, createArmiesFromFormations } from '../../../map/map_constants';
 import { activateCivilWarOrganizations } from '../../organizations';
 import { completeCivilWarSetup } from '../../rules/wartimeCoalition';
+import { canFrancoLead } from '../../rules/characterAvailability';
 import { applyPeacetimeMobilization, applyMobilizationToMapResources, applyCivilWarLoyaltySplit } from '../../rules/warSetup';
 
 const civilWarSetupRootMeta = {
@@ -26,6 +27,12 @@ const civilWarSetupLeafMeta = {
 
 const queipoSecuredForRepublic = (state: GameState): boolean =>
   state.queipoRamonRecruited === true && state.queipoStatus === 'republic';
+
+const sevillePlotBlocked = (state: GameState) =>
+  state.queipoStatus === 'dead' || queipoSecuredForRepublic(state);
+
+// The map can retain its default alignment without assigning a personal command.
+const nextCommandEvent = (state: GameState) => canFrancoLead(state) ? civilWarStep27 : civilWarStep29;
 
 // Helper to project armies based on choice log
 export function setupArmiesForCivilWar(state: GameState, isOptionA: boolean, choices: Record<string, string>) {
@@ -77,7 +84,7 @@ export function setupArmiesForCivilWar(state: GameState, isOptionA: boolean, cho
     // 2. Sevilla Division (rep_4)
     if (army.id === 'rep_4') {
       const sevillaNationalist = isOptionA
-        ? !queipoSecuredForRepublic(state)
+        ? !sevillePlotBlocked(state)
         : (choices['step1'] === 'A' || choices['step1'] === 'B' || choices['step1'] === 'C');
       if (sevillaNationalist) {
         return {
@@ -228,7 +235,7 @@ export const civilWarSetup: GameEvent = {
       effect: (state) => {
         const nextProvinces = { ...state.provinces };
         const nationalistProvinces = [
-          ...(queipoSecuredForRepublic(state) ? [] : ['sevilla', 'cadiz']),
+          ...(sevillePlotBlocked(state) ? [] : ['sevilla', 'cadiz']),
           'cordoba', 'granada', 'zaragoza', 'huesca', 'teruel',
           'navarra', 'alava', 'oviedo', 'coruna', 'lugo', 'orense', 'pontevedra', 
           'balears', 'avila', 'burgos', 'rioja', 'palencia', 'segovia', 'soria', 
@@ -243,7 +250,7 @@ export const civilWarSetup: GameEvent = {
             nextProvinces[id] = { ...nextProvinces[id], owner: MapFaction.NATIONALIST };
           }
         });
-        if (queipoSecuredForRepublic(state)) {
+        if (sevillePlotBlocked(state)) {
           for (const id of ['sevilla', 'cadiz']) {
             if (nextProvinces[id]) nextProvinces[id] = { ...nextProvinces[id], owner: MapFaction.REPUBLICAN };
           }
@@ -267,7 +274,7 @@ export const civilWarSetup: GameEvent = {
           sanjurjoStatus: 'dead',
           queipoStatus: state.queipoStatus === 'dead' ? 'dead'
             : queipoSecuredForRepublic(state) ? 'republic' : 'nationalist',
-          francoAfricaControl: true,
+          francoAfricaControl: canFrancoLead(state),
           francoStatus: state.francoStatus === 'dead' || state.francoStatus === 'republic' ? state.francoStatus : 'nationalist',
           // Stats updates
           stats: {
@@ -294,7 +301,7 @@ export const civilWarSetup: GameEvent = {
         // Initialize an empty choices log in state
         return {
           ...state,
-          currentEvent: civilWarStep1,
+          currentEvent: state.queipoStatus === 'dead' ? civilWarStep2Result : civilWarStep1,
           phase: 'event',
           // Reset all provinces to base Republican to start the chain. No armies
           // are placed: the chain only paints provinces, and the terminal node
@@ -302,7 +309,7 @@ export const civilWarSetup: GameEvent = {
           provinces: { ...INITIAL_PROVINCES },
           armies: [],
           // Custom log object to track choices
-          civilWarChoices: {}
+          civilWarChoices: state.queipoStatus === 'dead' ? { step1: 'quiet' } : {}
         };
       }
     }
@@ -323,7 +330,7 @@ export const civilWarStep1: GameEvent = {
     {
       text: 'Respect the local government\'s judgment (historical option)',
       textZh: '尊重地方政府的判断（历史选项）',
-      condition: (state) => !queipoSecuredForRepublic(state),
+      condition: (state) => !sevillePlotBlocked(state),
       unavailableSubtitle: () => 'Queipo de Llano has already been won back to the Republic.',
       unavailableSubtitleZh: () => '利亚诺已被拉拢回共和国。',
       effect: (state) => {
@@ -335,7 +342,7 @@ export const civilWarStep1: GameEvent = {
         return {
           ...state,
           provinces: nextProvinces,
-          queipoStatus: 'nationalist',
+          queipoStatus: state.queipoStatus === 'dead' ? 'dead' : 'nationalist',
           queipoRamonRecruited: false,
           civilWarChoices: choices,
           currentEvent: civilWarStep2Result
@@ -346,7 +353,7 @@ export const civilWarStep1: GameEvent = {
       text: 'Join forces with the UGT and force a general strike!',
       textZh: '联合UGT，强行发起总罢工！',
       condition: (state) => {
-        return !queipoSecuredForRepublic(state) && (state.partyRelations?.PSOE ?? 0) >= 80;
+        return !sevillePlotBlocked(state) && (state.partyRelations?.PSOE ?? 0) >= 80;
       },
       unavailableSubtitle: (state) => queipoSecuredForRepublic(state)
         ? 'Queipo de Llano has already been won back to the Republic.'
@@ -363,7 +370,7 @@ export const civilWarStep1: GameEvent = {
         return {
           ...state,
           provinces: nextProvinces,
-          queipoStatus: 'nationalist',
+          queipoStatus: state.queipoStatus === 'dead' ? 'dead' : 'nationalist',
           queipoRamonRecruited: false,
           civilWarChoices: choices,
           currentEvent: civilWarStep2Result
@@ -373,7 +380,7 @@ export const civilWarStep1: GameEvent = {
     {
       text: 'Immediately use our radio to tell the people of the coup',
       textZh: '立刻利用我们的电台告知民众政变发生的消息',
-      condition: (state) => !queipoSecuredForRepublic(state) && (state.radio || 0) >= 2, // Radio condition representation
+      condition: (state) => !sevillePlotBlocked(state) && (state.radio || 0) >= 2, // Radio condition representation
       unavailableSubtitle: (state) => queipoSecuredForRepublic(state)
         ? 'Queipo de Llano has already been won back to the Republic.'
         : 'Requires at least 2 radio networks.',
@@ -388,7 +395,7 @@ export const civilWarStep1: GameEvent = {
         return {
           ...state,
           provinces: nextProvinces,
-          queipoStatus: 'nationalist',
+          queipoStatus: state.queipoStatus === 'dead' ? 'dead' : 'nationalist',
           queipoRamonRecruited: false,
           civilWarChoices: choices,
           currentEvent: civilWarStep2Result
@@ -396,8 +403,10 @@ export const civilWarStep1: GameEvent = {
       }
     },
     {
-      text: 'Ramón Franco has ensured his old comrade Queipo de Llano stays loyal to the Republic',
-      textZh: '拉蒙佛朗哥已经确保老战友利亚诺继续忠于共和',
+      text: state => state.queipoStatus === 'dead' ? 'Ask Ramón Franco to intervene'
+        : 'Ramón Franco has ensured his old comrade Queipo de Llano stays loyal to the Republic',
+      textZh: state => state.queipoStatus === 'dead' ? '请拉蒙·佛朗哥出面斡旋'
+        : '拉蒙·佛朗哥已经确保老战友利亚诺继续忠于共和',
       condition: (state) => state.queipoStatus !== 'dead'
         && (queipoSecuredForRepublic(state) || Boolean(state.activeAdvisors?.some(a => a?.id === 'Ramón Franco'))),
       unavailableSubtitle: (state) => state.queipoStatus === 'dead'
@@ -405,6 +414,7 @@ export const civilWarStep1: GameEvent = {
       unavailableSubtitleZh: (state) => state.queipoStatus === 'dead'
         ? '利亚诺将军已死亡。' : '需要拉蒙·佛朗哥担任顾问。',
       effect: (state) => {
+        if (state.queipoStatus === 'dead') return state;
         const choices = { ...state.civilWarChoices, step1: 'D' };
         return {
           ...state,
@@ -422,12 +432,23 @@ export const civilWarStep1: GameEvent = {
 export const civilWarStep2Result: GameEvent = {
   id: 'cw_step2_sevilla_result',
   meta: civilWarSetupNodeMeta,
-  title: 'The Trick of Seville: Result',
-  titleZh: '塞维利亚的诡计：结果',
-  description: 'Loading results...',
-  descriptionZh: '正在加载结果...',
+  title: state => state.queipoStatus === 'dead' ? 'News from Seville' : 'The Trick of Seville: Result',
+  titleZh: state => state.queipoStatus === 'dead' ? '来自塞维利亚的消息' : '塞维利亚的诡计：结果',
+  description: 'The civil governor reports on the situation in Andalusia.',
+  descriptionZh: '省长发来了安达卢西亚的局势通报。',
   renderContent: (state) => {
     const choice = state.civilWarChoices?.step1 || 'A';
+    if (state.queipoStatus === 'dead' && choice !== 'C') {
+      if (choice === 'A') return state.language === 'zh'
+        ? '地方政府失去了对局势的控制。塞维利亚和加迪斯相继落入叛军之手。'
+        : 'The provincial government lost control. Seville and Cádiz fell to the rebels.';
+      if (choice === 'B') return state.language === 'zh'
+        ? '两大工会联合罢工。塞维利亚陷落，加迪斯和维尔瓦仍在共和国手中。'
+        : 'Both unions joined the strike. Seville fell, but Cádiz and Huelva remained with the Republic.';
+      return state.language === 'zh'
+        ? '密谋失去了牵头人。塞维利亚一夜平静，省政府仍在办公，加迪斯也留在共和国一方。'
+        : 'The plot lost its organizer. Seville passed a quiet night. The governor remains in office and Cádiz stays with the Republic.';
+    }
     if (choice === 'A') {
       return state.language === 'zh'
         ? '利亚诺顺利夺取广播电台，用谎言控制了全城。塞维利亚和加迪斯落入叛军之手——安达卢西亚首府成为叛军在南方最重要的据点。'
@@ -1466,7 +1487,7 @@ export const civilWarStep24Result: GameEvent = {
       effect: (state) => {
         return {
           ...state,
-          currentEvent: civilWarStep25
+          currentEvent: state.sanjurjoStatus === 'dead' ? nextCommandEvent(state) : civilWarStep25
         };
       }
     }
@@ -1485,7 +1506,9 @@ export const civilWarStep25: GameEvent = {
     {
       text: 'The fall of the Lion of the Rif (historical option)',
       textZh: '里夫之狮的陨落（历史选项）',
+      condition: state => state.sanjurjoStatus !== 'dead',
       effect: (state) => {
+        if (state.sanjurjoStatus === 'dead') return { currentEvent: nextCommandEvent(state) };
         const choices = { ...state.civilWarChoices, step13: 'A' };
         return {
           ...state,
@@ -1498,14 +1521,14 @@ export const civilWarStep25: GameEvent = {
     {
       text: 'Sanjurjo arrives safely in Burgos',
       textZh: '桑胡尔霍安全抵达布尔戈斯',
-      condition: (state) => state.activeAdvisors?.some(a => a?.id === 'Ramón Franco') || false,
+      condition: state => state.sanjurjoStatus !== 'dead' && state.activeAdvisors.some(a => a?.id === 'Ramón Franco'),
       unavailableSubtitle: (state) => 'Requires Ramón Franco as an active advisor.',
       unavailableSubtitleZh: (state) => '需要拉蒙·佛朗哥担任顾问。',
       effect: (state) => {
+        if (state.sanjurjoStatus === 'dead') return { currentEvent: nextCommandEvent(state) };
         const choices = { ...state.civilWarChoices, step13: 'B' };
         return {
           ...state,
-          sanjurjoStatus: 'alive',
           civilWarChoices: choices,
           currentEvent: civilWarStep26Result
         };
@@ -1524,6 +1547,14 @@ export const civilWarStep26Result: GameEvent = {
   descriptionZh: '正在加载结果...',
   renderContent: (state) => {
     const choice = state.civilWarChoices?.step13 || 'A';
+    if (!canFrancoLead(state)) {
+      if (choice === 'A') return state.language === 'zh'
+        ? '桑胡尔霍在葡萄牙坠机身亡。布尔戈斯的将领们对谁来接掌指挥权争执不下。'
+        : 'Sanjurjo died in a plane crash in Portugal. The generals in Burgos cannot agree on a successor.';
+      return state.language === 'zh'
+        ? '桑胡尔霍平安抵达布尔戈斯，接管了叛军的指挥权。'
+        : 'Sanjurjo reached Burgos safely and assumed command of the rebels.';
+    }
     if (choice === 'A') {
       return state.language === 'zh'
         ? '因无法强行起飞，飞机坠毁于葡萄牙近郊的灌木丛中并起火。桑胡尔霍不幸遇难，"里夫之狮"就此陨落。叛军群龙无首，莫拉与佛朗哥开始互相角力。'
@@ -1549,7 +1580,7 @@ export const civilWarStep26Result: GameEvent = {
         } else {
           return {
             ...state,
-            currentEvent: civilWarStep27
+            currentEvent: nextCommandEvent(state)
           };
         }
       }
@@ -1557,51 +1588,42 @@ export const civilWarStep26Result: GameEvent = {
   ]
 };
 
+const resolveFrancoCommand = (choice: 'nationalist' | 'delayed' | 'chaos') =>
+  (state: GameState): Partial<GameState> => {
+    if (!canFrancoLead(state)) return { francoAfricaControl: false, currentEvent: civilWarStep29 };
+    return {
+      francoAfricaControl: choice === 'nationalist',
+      civilWarChoices: { ...state.civilWarChoices, step14: choice },
+      currentEvent: civilWarStep28Result,
+    };
+  };
+
 // 27. Franco Takes Over African Army
 export const civilWarStep27: GameEvent = {
   id: 'cw_step27_franco_africa',
   meta: civilWarSetupNodeMeta,
   title: 'Franco Takes Over the Army of Africa',
   titleZh: '佛朗哥接管非洲军团',
-  description: 'Spanish Morocco. Sanjurjo\'s death shakes the Nationalist high command to its core. General Franco flies to Tetuán, ready to take command of Spain\'s toughest, most lethal elite: the Army of Africa. Thirty-five thousand highly trained Foreign Legionnaires and Moorish soldiers stand armed, waiting to swear loyalty to whoever leads them.',
-  descriptionZh: '西属摩洛哥。桑胡尔霍之死令国民军高层大受震动。佛朗哥将军飞抵得土安，准备接管西班牙最强悍、最具杀伤力的精锐：非洲殖民军。三万五千名训练有素的外籍军团和摩尔人士兵，正手握武器，等待宣誓向谁效忠。',
+  description: 'Spanish Morocco. The Nationalists are still without a single leader. General Franco flies to Tetuán, ready to take command of Spain\'s toughest, most lethal elite: the Army of Africa. Thirty-five thousand highly trained Foreign Legionnaires and Moorish soldiers stand armed, waiting to swear loyalty to whoever leads them.',
+  descriptionZh: '西属摩洛哥。国民军高层仍未推举出统一的领袖。佛朗哥将军飞抵得土安，准备接管西班牙最强悍、最具杀伤力的精锐：非洲殖民军。三万五千名训练有素的外籍军团和摩尔人士兵，正手握武器，等待宣誓向谁效忠。',
   options: [
     {
       text: 'Franco vows to lead the Nationalist uprising (historical option)',
       textZh: '佛朗哥宣誓领导国民起义（历史选项）',
-      effect: (state) => {
-        const choices = { ...state.civilWarChoices, step14: 'nationalist' };
-        return {
-          ...state,
-          francoAfricaControl: true,
-          civilWarChoices: choices,
-          currentEvent: civilWarStep28Result
-        };
-      }
+      condition: canFrancoLead,
+      effect: resolveFrancoCommand('nationalist'),
     },
     {
       text: 'Franco hesitates and watches; factional infighting breaks out',
       textZh: '佛朗哥犹豫观望，派系内斗',
-      effect: (state) => {
-        const choices = { ...state.civilWarChoices, step14: 'delayed' };
-        return {
-          ...state,
-          civilWarChoices: choices,
-          currentEvent: civilWarStep28Result
-        };
-      }
+      condition: canFrancoLead,
+      effect: resolveFrancoCommand('delayed'),
     },
     {
       text: 'Moroccan nationalists rise up amid the chaos',
       textZh: '摩洛哥民族主义者趁乱起义',
-      effect: (state) => {
-        const choices = { ...state.civilWarChoices, step14: 'chaos' };
-        return {
-          ...state,
-          civilWarChoices: choices,
-          currentEvent: civilWarStep28Result
-        };
-      }
+      condition: canFrancoLead,
+      effect: resolveFrancoCommand('chaos'),
     }
   ]
 };
@@ -1778,6 +1800,7 @@ export const civilWarStep31: GameEvent = {
           armies: mobilization.armies,
           armedForces: loyaltySplit.armedForces,
           mapResources: applyMobilizationToMapResources(loyaltySplit.mapResources, mobilization),
+          francoAfricaControl: canFrancoLead(state) && choices.step14 === 'nationalist',
           francoStatus: state.francoStatus === 'dead' || state.francoStatus === 'republic' ? state.francoStatus
             : choices.step14 === 'nationalist' ? 'nationalist' : 'alive',
           currentEvent: null,

@@ -1,5 +1,6 @@
-import type { GameState, JournalEntryDef } from '../types';
+import type { JournalEntryDef } from '../types';
 import { isOrganizationEstablished } from '../organizations';
+import { hasPestana, isPrrevsRouteOpen } from '../rules/prrevs';
 
 /**
  * PRRevS 的建党筹备日志。
@@ -29,9 +30,6 @@ const ratio = (value: number | undefined, target: number): number => {
   return Math.max(0, Math.min(1, current / target));
 };
 
-const hasPestana = (state: GameState): boolean =>
-  (state.activeAdvisors ?? []).some(advisor => advisor?.id === 'Ángel Pestaña');
-
 export const prrevsJournal: JournalEntryDef = {
   id: PRREVS_JOURNAL_ID,
   title: 'The Party Question',
@@ -54,7 +52,7 @@ export const prrevsJournal: JournalEntryDef = {
 
   getProgress: (state) => {
     // 路线已经关闭时进度归零，避免失败后仍显示“100% 待成立”。
-    if (state.treintistasLeft || state.prrevsAbandoned) return 0;
+    if (!isPrrevsRouteOpen(state)) return 0;
     return Math.round(100 * Math.min(
       hasPestana(state) ? 1 : 0,
       state.cntStance === 'govern' ? 1 : 0,
@@ -115,7 +113,7 @@ export const prrevsJournal: JournalEntryDef = {
     // 成立决定由 formation_of_prrevs 做出；这里只读取结果。
     if (isOrganizationEstablished(state, 'PRRevS')) return 'completed';
     // 驱逐三十人集团或永久放弃建党都会关死这条路线。
-    if (state.treintistasLeft || state.prrevsAbandoned) return 'failed';
+    if (!isPrrevsRouteOpen(state)) return 'failed';
     return null;
   },
 

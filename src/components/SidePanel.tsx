@@ -226,6 +226,7 @@ export const SidePanel = () => {
     IR: { en: 'Sees CNT as a necessary but dangerous ally.', zh: '视 CNT 为必要但危险的盟友。' },
     UR: { en: 'More conservative, fears radical methods of the CNT.', zh: '较保守，恐惧 CNT 的激进手段。' },
     PNV: { en: 'Basque regionalist party, moderate and conservative but democratic.', zh: '巴斯克民族主义政党，温和保守但拥护民主。' },
+    LC: { en: 'Conservative advocates of Catalan autonomy who defend private property.', zh: '主张加泰罗尼亚自治、维护私有产权的保守派。' },
     PRR: { en: 'Centrist Republican party, pursuing moderate reforms under the Republic.', zh: '中间派共和政党，主张在共和国框架下进行温和改革。' },
     DLR: { en: 'Conservative Republican party, defending property and order.', zh: '保守共和政党，捍卫财产与秩序。' },
     AP: { en: 'Catholic conservative party, defending religion and property.', zh: '天主教保守政党，捍卫宗教与财产。' },
@@ -1170,7 +1171,7 @@ export const SidePanel = () => {
 
       <AccordionSection title={isZh ? '全国支持率' : 'National Support'}>
         <div className="flex flex-col gap-4">
-          {(['CNT_FAI', 'POUM', 'PCE', 'PSOE', 'PS', 'ERC', 'IR', 'UR', 'PNV', 'PRR', 'DLR', 'AP', 'RE', 'CT', 'FE', 'Other'] as const)
+          {(['CNT_FAI', 'POUM', 'PCE', 'PSOE', 'PS', 'ERC', 'IR', 'UR', 'PNV', 'PRR', 'DLR', 'LC', 'AP', 'RE', 'CT', 'FE', 'Other'] as const)
             .filter(party => isRepublicanPartyPresent(state, party))
             .map(party => <AllianceBar key={party} isZh={isZh} name={getPartyName(state, party, isZh, true)} value={calculatePartySupport(state, party)} color={getPartyColor(state, party)} breakdown={getPartySupportBreakdown(state, party)} />)}
         </div>
@@ -1570,9 +1571,24 @@ export const PARTY_INFLUENCE_INFO: Record<string, {
       zh: "有利于维护宪政秩序、法治统一与体制稳定性。能够显著安抚中产阶级温和派、有产者及体制内的守法力量。" 
     },
     desc: {
-      en: "A conservative republican party led by Alcalá-Zamora and Miguel Maura. Dedicated to a secular, democratic but conservative constitutional Republic.",
-      zh: "由阿尔卡拉-萨莫拉和米格尔·莫拉领导的保守派共和政党。致力于在尊重私有产权和基本秩序的前提下，建设一个世俗、民主但稳健的共和国。"
+      en: "A conservative republican party founded by Alcalá-Zamora and Miguel Maura. Dedicated to a secular, democratic but conservative constitutional Republic.",
+      zh: "由阿尔卡拉-萨莫拉和米格尔·莫拉创立的保守派共和政党。致力于在尊重私有产权和基本秩序的前提下，建设一个世俗、民主但稳健的共和国。"
     }
+  },
+  LC: {
+    name: { en: 'Lliga', zh: '地区联盟 / 加泰罗尼亚联盟' },
+    dissent: {
+      en: 'The CNT and the Lliga disagree over tenants’ rights and control of industry.',
+      zh: '全劳联与地区联盟在佃农权利和工业控制权上分歧很大。'
+    },
+    stability: {
+      en: 'The Lliga can support an autonomy statute while opposing changes to property law.',
+      zh: '地区联盟可以支持自治章程，同时反对改变产权制度。'
+    },
+    desc: {
+      en: 'A conservative Catalan party defending regional self-government.',
+      zh: '维护加泰罗尼亚自治的保守派政党。'
+    },
   },
   ERC: {
     name: { en: "ERC (Catalan Republican Left)", zh: "ERC (加泰罗尼亚共和左翼)" },

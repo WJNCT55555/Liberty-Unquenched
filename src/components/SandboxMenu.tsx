@@ -4,6 +4,7 @@ import { useGameActions, useGameSnapshotWhen } from '../game/GameContext';
 import { X, Plus, Minus } from 'lucide-react';
 import type { CoalitionId, CoalitionMember, Faction } from '../game/types';
 import { isRepublicanPartyEligible } from '../game/politicalEligibility';
+import { hasCoupEnded } from '../game/rules/republicCrisis';
 import { MapFaction } from '../map/types_map';
 import { COALITION_DEFS } from '../game/coalitions';
 import { formCoalition, formRulingCoalitionFromSandbox } from '../game/utils';
@@ -133,7 +134,7 @@ export const SandboxMenu = () => {
     dispatch({ type: 'SANDBOX_EDIT', payload: extraPayload });
   };
 
-  const MINISTER_OPTIONS = ['POUM', 'PCE', 'PSOE', 'PS', 'ERC', 'IR', 'UR', 'PNV', 'PRR', 'DLR', 'AP', 'RE', 'CT', 'FE', 'CNT', 'Other'] as const;
+  const MINISTER_OPTIONS = ['POUM', 'PCE', 'PSOE', 'PS', 'ERC', 'IR', 'UR', 'PNV', 'PRR', 'DLR', 'LC', 'AP', 'RE', 'CT', 'FE', 'CNT', 'Other'] as const;
   const ministerRoles = CABINET_FIELDS.map(field => ({
     role: field,
     labelZh: CABINET_MINISTER_LABELS[field].zh,
@@ -263,7 +264,7 @@ export const SandboxMenu = () => {
                       {isZh ? '开启自选卡牌模式' : 'Enable Card Inspector / Selection Mode'}
                     </span>
                     <span className="font-mono text-xs text-ink/75">
-                      {isZh ? '启用后，点击三个牌库（行动、政府、武装）时将弹出所有卡牌面板供手选加入手牌。' : 'When enabled, clicking a card deck opens a panel of all available cards in that deck for you to select, rather than drawing randomly.'}
+                      {isZh ? '启用后，点击行动、政府、武装或地区牌堆，即可从当前可抽的卡牌中选择一张加入手牌。' : 'Choose a card from the available cards in the Action, Government, Military or Regional deck.'}
                     </span>
                   </div>
                 </label>
@@ -598,7 +599,7 @@ export const SandboxMenu = () => {
               </div>
 
               {/* Coup Progress Sandbox Control */}
-              <div className="flex flex-col gap-4 border-t border-ink/10 pt-4">
+              {!hasCoupEnded(state) && <div className="flex flex-col gap-4 border-t border-ink/10 pt-4">
                 <h3 className="font-typewriter text-lg uppercase tracking-widest border-b border-ink/20 pb-1">
                   {isZh ? '调试: 政变进度控制' : 'Debug: Coup Progress Control'}
                 </h3>
@@ -621,7 +622,7 @@ export const SandboxMenu = () => {
                         {isZh ? '激活政变机制' : 'Activate Coup System'}
                       </span>
                       <span className="font-mono text-xs text-ink/75">
-                        {isZh ? '开启后，将启用每月政变进度累积和阶段政变事件（1933和1936剧本默认开启）' : 'Enables monthly coup progress and milestone coup events (enabled by default in 1933/1936 scenarios)'}
+                        {isZh ? '启用每月政变进度和阶段事件。西班牙内战爆发后永久关闭。' : 'Enable monthly coup progress and milestones until the Spanish Civil War begins.'}
                       </span>
                     </div>
                   </label>
@@ -679,7 +680,7 @@ export const SandboxMenu = () => {
                     </button>
                   </div>
                 </div>
-              </div>
+              </div>}
 
               {/* Asturias Revolution Sandbox Control */}
               <div className="flex flex-col gap-4 border-t border-ink/10 pt-4">
